@@ -1,4 +1,4 @@
-# Flutter Client Relaunch — Phase Overview
+# Flutter Client Relaunch — Complete Ticket Directory
 
 - **Goal**: Rebuild the DiceWars client as a high-performance, native cross-platform application (macOS, Windows, Linux, iOS, Android, Web) using Flutter & Dart.
 - **Key Tenet**: Full offline singleplayer parity first, followed by online multiplayer integration with the existing Hono/Socket.IO backend.
@@ -6,28 +6,81 @@
 
 ---
 
-## Tickets & Detailed Subtasks Roadmap
+## Complete Breakdown of Individual Tickets (48 Tickets)
 
-| Ticket | Scope & Subtasks | Priority | Status |
-|---|---|---|---|
-| [**00 - Project Setup & Architecture**](./00-architecture-and-project-setup.md) | **00.1** Monorepo & Directory Skeleton<br>**00.2** Dependencies (`pubspec.yaml`)<br>**00.3** Linter Rules (`analysis_options.yaml`)<br>**00.4** Monorepo Root Script Integration<br>**00.5** Verification & Headless CI Smoke Test | 🔴 Critical | Pending |
-| [**01 - Port Core Engine & Models**](./01-dart-core-engine-port.md) | **01.1** Seeded Random & Math Helpers<br>**01.2** Core Domain Models & Constants<br>**01.3** Grids, Coordinates & Graph Utilities<br>**01.4** Map Generation & 5 Map Shapes<br>**01.5** Dice Battle Resolution & Probabilities<br>**01.6** Game Rules & Turn Cycle (LCC reinforcement)<br>**01.7** Unit & Parity Test Suite | 🔴 Critical | Pending |
-| [**02 - AI Personalities & Tactical Systems**](./02-dart-ai-and-tactics-port.md) | **02.1** 6 AI Personalities & Tuning Weights<br>**02.2** AI Decision Engine & Move Planner<br>**02.3** Tactical Power-Ups Lifecycle (Shield, Charge, Fortify, Reinforce)<br>**02.4** Fog of War Masking & Visibility<br>**02.5** Diplomatic Alliances & Negotiation<br>**02.6** Game State Snapshot & Undo System<br>**02.7** Headless 100-Match Simulation Fuzzing | 🔴 Critical | Pending |
-| [**03 - Game Controllers & Reactive State**](./03-game-controllers-and-state-management.md) | **03.1** Abstract `GameController` Interface & Event Contracts<br>**03.2** `LocalGameController` Implementation<br>**03.3** `LocalAITurnRunner` (Async pacing 1x/2x/instant)<br>**03.4** Riverpod State Management Providers<br>**03.5** Controller Unit & Flow Tests | 🔴 Critical | Pending |
-| [**04 - Map Rendering & Hit Testing**](./04-map-rendering-custom-painter.md) | **04.1** Polygon Geometry & Path Builder (Square & Hex)<br>**04.2** Viewport Geometry & Auto-Fit Scaling<br>**04.3** Layered Map Painter (Fills, borders, highlights, fog)<br>**04.4** Stacked Dice & Power-Up Painter<br>**04.5** Pointer & Touch Hit-Testing (Raycasting/containment)<br>**04.6** Widget Integration & Render Tests | 🔴 Critical | Pending |
-| [**05 - Singleplayer UI & Screens**](./05-singleplayer-ui-and-screens.md) | **05.1** Design System & Theme (`AppTheme`)<br>**05.2** Main Menu Screen (`MenuScreen`)<br>**05.3** Setup Screen (`SetupScreen`: players, AI profiles, shapes)<br>**05.4** In-Game Screen & HUD Overlay (`GameScreen`)<br>**05.5** Battle Dialog Overlay (`BattleDialog`)<br>**05.6** Game Over Screen (`GameOverScreen`)<br>**05.7** Screen Flow & Widget Tests | 🟡 High | Pending |
-| [**06 - Audio, Battle Animations & Juice**](./06-audio-and-game-feel.md) | **06.1** Sound Effects Engine & Asset Management<br>**06.2** Animated Dice Tumbling in Battle Dialog<br>**06.3** Screen Shake & Conquest Visual Pulse<br>**06.4** Mobile Haptic Feedback<br>**06.5** Audio Mocks & Unit Tests | 🟢 Normal | Pending |
-| [**07 - Multiplayer Socket.IO Client**](./07-multiplayer-socket-client.md) | **07.1** Auth & Session Client (JWT + Guest)<br>**07.2** Real-time Lobby Client (`/lobby` namespace)<br>**07.3** Game Socket Service (`/game` namespace)<br>**07.4** `OnlineGameController` Implementation<br>**07.5** Online UI (Login, Lobby, Waiting Room, Chat)<br>**07.6** Network & Integration Tests | 🟡 High | Pending |
+### 📁 Phase 00: Architecture & Setup (`00-setup/`)
+- [ ] [**00.1: Monorepo & Directory Skeleton Setup**](./00-setup/01-monorepo-skeleton.md)
+- [ ] [**00.2: Pubspec & Core Dependencies**](./00-setup/02-pubspec-dependencies.md)
+- [ ] [**00.3: Strict Linter Rules & Analysis Options**](./00-setup/03-analysis-options-and-lints.md)
+- [ ] [**00.4: Monorepo Root Script Integration**](./00-setup/04-package-json-scripts.md)
+- [ ] [**00.5: Verification & Headless CI Smoke Test**](./00-setup/05-headless-smoke-test.md)
+
+### 📁 Phase 01: Core Game Engine & Models (`01-core-engine/`)
+- [ ] [**01.1: Seeded Random & Math Helpers**](./01-core-engine/01-seeded-random-and-math.md)
+- [ ] [**01.2: Core Domain Models & Constants**](./01-core-engine/02-core-domain-models-and-constants.md)
+- [ ] [**01.3: Grids, Coordinates & Graph Utilities**](./01-core-engine/03-grids-coordinates-and-graph-utils.md)
+- [ ] [**01.4: Map Generation & Map Shapes**](./01-core-engine/04-map-shapes-and-generator.md)
+- [ ] [**01.5: Dice Battle Resolution & Probabilities**](./01-core-engine/05-dice-battle-resolution.md)
+- [ ] [**01.6: Game Rules & Turn Cycle Engine**](./01-core-engine/06-game-rules-and-turn-cycle.md)
+- [ ] [**01.7: Engine Parity & Determinism Test Suite**](./01-core-engine/07-engine-parity-test-suite.md)
+
+### 📁 Phase 02: AI Personalities & Tactical Systems (`02-ai-and-tactics/`)
+- [ ] [**02.1: 6 AI Personalities & Tuning Weights**](./02-ai-and-tactics/01-ai-personalities-and-weights.md)
+- [ ] [**02.2: AI Decision Engine & Move Planner**](./02-ai-and-tactics/02-ai-decision-engine.md)
+- [ ] [**02.3: Tactical Power-Ups Lifecycle**](./02-ai-and-tactics/03-tactical-power-ups.md)
+- [ ] [**02.4: Fog of War Masking & Visibility**](./02-ai-and-tactics/04-fog-of-war-masking.md)
+- [ ] [**02.5: Diplomatic Alliances & Negotiation**](./02-ai-and-tactics/05-diplomatic-alliances.md)
+- [ ] [**02.6: Game State Snapshot & Undo System**](./02-ai-and-tactics/06-snapshot-undo-system.md)
+- [ ] [**02.7: Headless AI Simulation & Fuzzing Test Suite**](./02-ai-and-tactics/07-ai-simulation-fuzzing.md)
+
+### 📁 Phase 03: Game Controllers & Reactive State (`03-controllers/`)
+- [ ] [**03.1: Abstract GameController Interface & Event Contracts**](./03-controllers/01-game-controller-interface.md)
+- [ ] [**03.2: LocalGameController Implementation**](./03-controllers/02-local-game-controller.md)
+- [ ] [**03.3: LocalAITurnRunner Async Execution**](./03-controllers/03-local-ai-turn-runner.md)
+- [ ] [**03.4: Riverpod State Management Providers**](./03-controllers/04-riverpod-state-providers.md)
+- [ ] [**03.5: Controller Parity & Flow Unit Tests**](./03-controllers/05-controller-tests.md)
+
+### 📁 Phase 04: Map Rendering & Hit Testing (`04-map-rendering/`)
+- [ ] [**04.1: Polygon Geometry & Path Builder**](./04-map-rendering/01-polygon-path-builder.md)
+- [ ] [**04.2: Viewport Geometry & Auto-Fit Scaling**](./04-map-rendering/02-viewport-and-autofit.md)
+- [ ] [**04.3: Layered Map Painter**](./04-map-rendering/03-layered-map-painter.md)
+- [ ] [**04.4: Stacked Dice & Power-Up Painter**](./04-map-rendering/04-dice-stack-painter.md)
+- [ ] [**04.5: Pointer & Touch Hit-Testing**](./04-map-rendering/05-pointer-hit-testing.md)
+- [ ] [**04.6: MapWidget Integration & Widget Tests**](./04-map-rendering/06-map-widget-tests.md)
+
+### 📁 Phase 05: Singleplayer UI & Screens (`05-singleplayer-ui/`)
+- [ ] [**05.1: App Theme & Design System**](./05-singleplayer-ui/01-app-theme-and-design-system.md)
+- [ ] [**05.2: Main Menu Screen & Rules Dialog**](./05-singleplayer-ui/02-menu-screen-and-rules.md)
+- [ ] [**05.3: Match Setup Screen & Configurator**](./05-singleplayer-ui/03-setup-screen.md)
+- [ ] [**05.4: In-Game Screen & HUD Overlay**](./05-singleplayer-ui/04-game-screen-and-hud.md)
+- [ ] [**05.5: Battle Dialog & Outcome Modal**](./05-singleplayer-ui/05-battle-dialog-modal.md)
+- [ ] [**05.6: Game Over Screen & Match Summary**](./05-singleplayer-ui/06-game-over-screen.md)
+- [ ] [**05.7: Singleplayer Screen Navigation & Flow Widget Tests**](./05-singleplayer-ui/07-screen-flow-tests.md)
+
+### 📁 Phase 06: Audio, Battle Animations & Juice (`06-audio-and-juice/`)
+- [ ] [**06.1: Sound Effects Service & Asset Management**](./06-audio-and-juice/01-sound-effects-service.md)
+- [ ] [**06.2: Animated Dice Tumbling Sequence**](./06-audio-and-juice/02-dice-roll-animation.md)
+- [ ] [**06.3: Screen Shake & Conquest Visual Juice**](./06-audio-and-juice/03-screen-shake-and-pulse.md)
+- [ ] [**06.4: Mobile Tactile Haptic Feedback**](./06-audio-and-juice/04-mobile-haptics.md)
+- [ ] [**06.5: Audio Mocks & Animation Headless Tests**](./06-audio-and-juice/05-audio-mocks-and-tests.md)
+
+### 📁 Phase 07: Multiplayer Socket.IO Client (`07-multiplayer/`)
+- [ ] [**07.1: Authentication & Session Client**](./07-multiplayer/01-auth-client.md)
+- [ ] [**07.2: Real-time Lobby Client**](./07-multiplayer/02-lobby-client.md)
+- [ ] [**07.3: Game Socket Service & Wire Deserializer**](./07-multiplayer/03-game-socket-service.md)
+- [ ] [**07.4: OnlineGameController Implementation**](./07-multiplayer/04-online-game-controller.md)
+- [ ] [**07.5: Multiplayer Screens & Real-Time Chat**](./07-multiplayer/05-multiplayer-screens-and-chat.md)
+- [ ] [**07.6: Network & Online Flow Integration Tests**](./07-multiplayer/06-network-integration-tests.md)
 
 ---
 
-## Execution Strategy
+## Execution Milestones
 
-1. **Phase A: Engine & Headless Verification** (Tickets 00, 01, 02)
-   - Verify pure logic and determinism first via automated terminal tests before writing any UI widgets.
-2. **Phase B: Controller & Canvas Core** (Tickets 03, 04)
-   - Connect the game loop to the reactive CustomPainter map board.
-3. **Phase C: Singleplayer Polish & Delight** (Tickets 05, 06)
-   - Build out the tactile UI, menus, battle modals, audio, and animations.
-4. **Phase D: Online Multiplayer Parity** (Ticket 07)
-   - Hook up Socket.IO, auth, waiting rooms, and real-time chat.
+1. **Milestone 1: Project Skeleton & Headless Verification** (Phase 00)
+2. **Milestone 2: Deterministic Pure Dart Engine** (Phase 01)
+3. **Milestone 3: AI Personalities & Advanced Systems** (Phase 02)
+4. **Milestone 4: Game Controllers & Async Pacing** (Phase 03)
+5. **Milestone 5: CustomPainter Vector Board & Hit-Testing** (Phase 04)
+6. **Milestone 6: Tactile Singleplayer UI & Screens** (Phase 05)
+7. **Milestone 7: Audio, Animations & Juice** (Phase 06)
+8. **Milestone 8: Multiplayer Socket Integration** (Phase 07)
