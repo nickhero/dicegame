@@ -21,3 +21,9 @@ Implement the responsive auto-fit coordinate transformation system. Scale and ce
 ## Acceptance Criteria
 - [ ] Map remains centered and fully visible on any screen size.
 - [ ] Aspect ratio is preserved without distortion.
+
+## 🎨 Premium Add-On — HUD-aware fitting & cinematic camera
+- [ ] `MapViewport.fit(size, {EdgeInsets occlusion})`: the floating HUD (Ticket 05.4) reports its occupied insets; auto-fit uses the *unoccluded* rect so no territory sits under glass. Insets animate with `Springs.gentle` when HUD elements expand/collapse.
+- [ ] `CameraController` (wraps `TransformationController`) with `focusOn(Rect worldRect, {double zoom = 1.18, Duration d})` for battle punch-in (06.3) and `reset()`. Uses `Matrix4Tween` + `AppCurves.settle`.
+- [ ] Subtle **table tilt** on desktop (`GraphicsTier.full`, not on reduceMotion): `Matrix4.identity()..setEntry(3, 2, 0.0006)..rotateX(-0.04 * pointerY)..rotateY(0.04 * pointerX)` applied to the board layer only (max ±2.3°) — gives depth without hurting hit-testing (apply inverse in `screenToWorld`).
+- [ ] Pinch/zoom bounds: min = fit, max = 2.5×; double-tap toggles fit ↔ 1.8× around the tap point.

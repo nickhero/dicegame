@@ -6,7 +6,9 @@
 
 ---
 
-## Complete Breakdown of Individual Tickets (48 Tickets)
+> 🎨 **Visual direction:** all UI/rendering tickets follow the [Design System & Theme Spec ("Neo-Tabletop")](./DESIGN_SYSTEM.md); signature animations with code live in the [FX Cookbook](./FX_COOKBOOK.md) (incl. [mockups](./mockups/)).
+
+## Complete Breakdown of Individual Tickets (51 Tickets)
 
 ### 📁 Phase 00: Architecture & Setup (`00-setup/`)
 - [ ] [**00.1: Monorepo & Directory Skeleton Setup**](./00-setup/01-monorepo-skeleton.md)
@@ -39,30 +41,33 @@
 - [ ] [**03.3: LocalAITurnRunner Async Execution**](./03-controllers/03-local-ai-turn-runner.md)
 - [ ] [**03.4: Riverpod State Management Providers**](./03-controllers/04-riverpod-state-providers.md)
 - [ ] [**03.5: Controller Parity & Flow Unit Tests**](./03-controllers/05-controller-tests.md)
+- [ ] [**03.6: Match Timeline Recorder**](./03-controllers/06-match-timeline-recorder.md)
 
 ### 📁 Phase 04: Map Rendering & Hit Testing (`04-map-rendering/`)
 - [ ] [**04.1: Polygon Geometry & Path Builder**](./04-map-rendering/01-polygon-path-builder.md)
 - [ ] [**04.2: Viewport Geometry & Auto-Fit Scaling**](./04-map-rendering/02-viewport-and-autofit.md)
-- [ ] [**04.3: Layered Map Painter**](./04-map-rendering/03-layered-map-painter.md)
-- [ ] [**04.4: Stacked Dice & Power-Up Painter**](./04-map-rendering/04-dice-stack-painter.md)
-- [ ] [**04.5: Pointer & Touch Hit-Testing**](./04-map-rendering/05-pointer-hit-testing.md)
+- [ ] [**04.3: Layered Map Painter (Physical Tiles)**](./04-map-rendering/03-layered-map-painter.md)
+- [ ] [**04.4: Ceramic Dice Stack & Power-Up Painter**](./04-map-rendering/04-dice-stack-painter.md)
+- [ ] [**04.5: Pointer, Touch Hit-Testing & Tactical Previews**](./04-map-rendering/05-pointer-hit-testing.md)
 - [ ] [**04.6: MapWidget Integration & Widget Tests**](./04-map-rendering/06-map-widget-tests.md)
 
 ### 📁 Phase 05: Singleplayer UI & Screens (`05-singleplayer-ui/`)
 - [ ] [**05.1: App Theme & Design System**](./05-singleplayer-ui/01-app-theme-and-design-system.md)
 - [ ] [**05.2: Main Menu Screen & Rules Dialog**](./05-singleplayer-ui/02-menu-screen-and-rules.md)
 - [ ] [**05.3: Match Setup Screen & Configurator**](./05-singleplayer-ui/03-setup-screen.md)
-- [ ] [**05.4: In-Game Screen & HUD Overlay**](./05-singleplayer-ui/04-game-screen-and-hud.md)
-- [ ] [**05.5: Battle Dialog & Outcome Modal**](./05-singleplayer-ui/05-battle-dialog-modal.md)
-- [ ] [**05.6: Game Over Screen & Match Summary**](./05-singleplayer-ui/06-game-over-screen.md)
+- [ ] [**05.4: In-Game Screen & Floating Glass HUD**](./05-singleplayer-ui/04-game-screen-and-hud.md)
+- [ ] [**05.5: Battle Stage (Dice Duel Presentation)**](./05-singleplayer-ui/05-battle-dialog-modal.md)
+- [ ] [**05.6: Game Over Screen — Cinematic End Card**](./05-singleplayer-ui/06-game-over-screen.md)
 - [ ] [**05.7: Singleplayer Screen Navigation & Flow Widget Tests**](./05-singleplayer-ui/07-screen-flow-tests.md)
 
 ### 📁 Phase 06: Audio, Battle Animations & Juice (`06-audio-and-juice/`)
 - [ ] [**06.1: Sound Effects Service & Asset Management**](./06-audio-and-juice/01-sound-effects-service.md)
-- [ ] [**06.2: Animated Dice Tumbling Sequence**](./06-audio-and-juice/02-dice-roll-animation.md)
-- [ ] [**06.3: Screen Shake & Conquest Visual Juice**](./06-audio-and-juice/03-screen-shake-and-pulse.md)
+- [ ] [**06.2: Ceramic Dice Tumbling Sequence**](./06-audio-and-juice/02-dice-roll-animation.md)
+- [ ] [**06.3: Screen Impact, Conquest & Board Juice**](./06-audio-and-juice/03-screen-shake-and-pulse.md)
 - [ ] [**06.4: Mobile Tactile Haptic Feedback**](./06-audio-and-juice/04-mobile-haptics.md)
 - [ ] [**06.5: Audio Mocks & Animation Headless Tests**](./06-audio-and-juice/05-audio-mocks-and-tests.md)
+- [ ] [**06.6: Juice Choreographer (Audio · Visual · Haptic Sync)**](./06-audio-and-juice/06-juice-choreographer.md)
+- [ ] [**06.7: Fragment Shaders — Fog of War & Slate Board**](./06-audio-and-juice/07-fog-and-board-shaders.md)
 
 ### 📁 Phase 07: Multiplayer Socket.IO Client (`07-multiplayer/`)
 - [ ] [**07.1: Authentication & Session Client**](./07-multiplayer/01-auth-client.md)

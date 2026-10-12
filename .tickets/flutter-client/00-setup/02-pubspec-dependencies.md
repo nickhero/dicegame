@@ -25,3 +25,10 @@ Configure `pubspec.yaml` with the required production and development dependenci
 ## Acceptance Criteria
 - [ ] `pubspec.yaml` resolves cleanly with `flutter pub get`.
 - [ ] `pubspec.lock` is generated.
+
+## 🎨 Premium Add-On — Visual Assets
+- [ ] Register bundled fonts (`assets/fonts/`: Unbounded, Inter, JetBrains Mono — OFL) in `flutter: fonts:`; no `google_fonts` package.
+- [ ] Register `flutter: shaders:` (`shaders/fog.frag`, `shaders/board.frag`) — see Ticket 06.7.
+- [ ] Register `assets/textures/noise_128.png`, `assets/audio/`.
+- [ ] Optional (decided by the spike in 06.1): `flutter_soloud` as low-latency audio backend.
+- [ ] Minimum Flutter version: the stable release that ships `BackdropGroup` (≥ 3.29); otherwise 05.4 uses the single-filter fallback.

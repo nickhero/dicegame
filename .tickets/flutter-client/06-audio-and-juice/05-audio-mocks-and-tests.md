@@ -19,3 +19,8 @@ Write headless unit and widget tests for the audio service and animation control
 
 ## Acceptance Criteria
 - [ ] Headless tests pass without requiring native audio hardware: `flutter test test/audio/`.
+
+## 🎨 Premium Add-On — Visual Regression
+- [ ] Golden tests (bundled fonts → deterministic) for: map tiles (idle/selected/target/focus/lite), dice stacks 1–8, Battle Stage verdict frame (win/loss, T1/T2), HUD at 390×844 and 1440×900, Game Over final layout.
+- [ ] Choreographer tests from 06.6 run here as part of `flutter test test/ui/juice/`.
+- [ ] Performance smoke (`integration_test`, profile mode, local only): XL map + 240 particles, assert p90 raster < 8 ms via `FrameTiming`.
