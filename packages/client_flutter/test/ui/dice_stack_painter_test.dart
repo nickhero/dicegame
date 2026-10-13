@@ -120,7 +120,7 @@ void main() {
       expect(picture, isNotNull);
     });
 
-    test('stackAnchorFor calculates stack top anchor in world coordinates', () {
+    test('stackAnchorFor calculates stack top anchor in screen coordinates', () {
       final GameState state = _createTestState();
       final TerritoryPathBuilder pathBuilder = TerritoryPathBuilder(
         territories: state.territories,
@@ -138,12 +138,12 @@ void main() {
         atlas: atlas,
       );
 
-      final Offset c0 = pathBuilder.centroidOf(0);
+      final Offset c0 = viewport.worldToScreen(pathBuilder.centroidOf(0));
       final Offset anchor0 = painter.stackAnchorFor(0); // 3 dice (count <= 4)
       expect(anchor0.dx, c0.dx);
       expect(anchor0.dy, lessThan(c0.dy)); // Higher up in y
 
-      final Offset c1 = pathBuilder.centroidOf(1);
+      final Offset c1 = viewport.worldToScreen(pathBuilder.centroidOf(1));
       final Offset anchor1 = painter.stackAnchorFor(1); // 8 dice (double column)
       expect(anchor1.dx, greaterThan(c1.dx)); // Front column is shifted right
       expect(anchor1.dy, lessThan(c1.dy));

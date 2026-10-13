@@ -217,6 +217,7 @@ class _MapWidgetState extends State<MapWidget>
                   visibleTerritoryIds: effectiveVisibleIds,
                   allTerritoryIds: widget.state.territories.map((Territory t) => t.id).toList(),
                   size: viewport.canvasSize,
+                  viewport: viewport,
                 );
               }
 

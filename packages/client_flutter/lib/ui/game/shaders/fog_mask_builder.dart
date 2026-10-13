@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../map_viewport.dart';
 import '../painters/territory_path_builder.dart';
 
 /// Builds and caches a low-resolution binary mask image of fogged territories (Ticket 06.7).
@@ -11,14 +12,16 @@ class FogMaskBuilder {
   ui.Image? _cachedMask;
   Set<int>? _lastVisibleIds;
   Size? _lastSize;
+  MapViewport? _lastViewport;
 
   ui.Image? get currentMask => _cachedMask;
 
-  /// Updates and re-renders the mask only if visibility or size has changed.
+  /// Updates and re-renders the mask only if visibility, size, or viewport has changed.
   ui.Image? buildMask({
     required Set<int> visibleTerritoryIds,
     required List<int> allTerritoryIds,
     required Size size,
+    MapViewport? viewport,
     double downscale = 0.25,
   }) {
     if (size.width <= 0 || size.height <= 0) return null;
@@ -27,12 +30,16 @@ class FogMaskBuilder {
         _lastVisibleIds!.length == visibleTerritoryIds.length &&
         _lastVisibleIds!.containsAll(visibleTerritoryIds);
 
-    if (isSameVisibility && _lastSize == size && _cachedMask != null) {
+    if (isSameVisibility &&
+        _lastSize == size &&
+        _lastViewport == viewport &&
+        _cachedMask != null) {
       return _cachedMask;
     }
 
     _lastVisibleIds = Set<int>.from(visibleTerritoryIds);
     _lastSize = size;
+    _lastViewport = viewport;
 
     final int targetWidth = (size.width * downscale).clamp(32.0, 512.0).toInt();
     final int targetHeight = (size.height * downscale).clamp(32.0, 512.0).toInt();
@@ -50,6 +57,11 @@ class FogMaskBuilder {
     final scaleX = targetWidth / size.width;
     final scaleY = targetHeight / size.height;
     canvas.scale(scaleX, scaleY);
+
+    if (viewport != null) {
+      canvas.translate(viewport.translation.dx, viewport.translation.dy);
+      canvas.scale(viewport.scale, viewport.scale);
+    }
 
     // White fill for fogged territories
     final fogPaint = Paint()..color = Colors.white;

@@ -32,9 +32,10 @@ class DiceStackPainter extends CustomPainter {
   final bool showDiceCounts;
   final bool lite;
 
-  /// Returns the anchor [Offset] in world coordinates for a given territory's stack top.
+  /// Returns the anchor [Offset] in screen coordinates for a given territory's stack top.
   Offset stackAnchorFor(int territoryId) {
-    final Offset centroid = pathBuilder.centroidOf(territoryId);
+    final Offset centroid =
+        viewport.worldToScreen(pathBuilder.centroidOf(territoryId));
     final Territory? territory = state.territories
         .where((Territory t) => t.id == territoryId)
         .firstOrNull;
@@ -81,7 +82,7 @@ class DiceStackPainter extends CustomPainter {
     }
 
     for (final Territory t in state.territories) {
-      final Offset c = pathBuilder.centroidOf(t.id);
+      final Offset c = viewport.worldToScreen(pathBuilder.centroidOf(t.id));
       final bool doubled = t.diceCount > 4;
       final Rect shadowRect = Rect.fromCenter(
         center: Offset(c.dx, c.dy + edge * 0.38),
@@ -100,7 +101,7 @@ class DiceStackPainter extends CustomPainter {
     final double anchorY = atlas.cellHeight / 2;
 
     for (final Territory t in state.territories) {
-      final Offset c = pathBuilder.centroidOf(t.id);
+      final Offset c = viewport.worldToScreen(pathBuilder.centroidOf(t.id));
       final int count = t.diceCount.clamp(1, 8);
       final int player = t.ownerIndex;
 
@@ -183,7 +184,7 @@ class DiceStackPainter extends CustomPainter {
 
   void _paintBadgesAndTokens(Canvas canvas, double edge) {
     for (final Territory t in state.territories) {
-      final Offset c = pathBuilder.centroidOf(t.id);
+      final Offset c = viewport.worldToScreen(pathBuilder.centroidOf(t.id));
       final int count = t.diceCount;
       final PlayerRamp ramp = PlayerPalette.forPlayer(t.ownerIndex);
 
