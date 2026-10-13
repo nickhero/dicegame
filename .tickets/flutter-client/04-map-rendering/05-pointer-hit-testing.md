@@ -1,6 +1,6 @@
 # Ticket 04.5: Pointer, Touch Hit-Testing & Tactical Previews
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🔴 Critical
 - **Depends on**: `01-polygon-path-builder.md`, `02-viewport-and-autofit.md`, `../01-core-engine/05-dice-battle-resolution.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §2.2, §7

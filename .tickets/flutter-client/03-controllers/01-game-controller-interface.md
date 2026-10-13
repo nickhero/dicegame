@@ -1,6 +1,6 @@
 # Ticket 03.1: Abstract GameController Interface & Event Contracts
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🔴 Critical
 - **Depends on**: `../01-core-engine/07-engine-parity-test-suite.md`
 - **Target Path**: `packages/client_flutter/lib/controllers/game_controller.dart` and `controller_events.dart`
@@ -9,7 +9,7 @@
 Define the abstract `GameController` interface and typed event contracts in Dart. This contract decouples all Flutter UI widgets from match execution, allowing widgets to interact with `LocalGameController` and `OnlineGameController` identically.
 
 ## Tasks
-- [ ] Define abstract `GameController`:
+- [x] Define abstract `GameController`:
   ```dart
   abstract class GameController {
     ValueListenable<GameState> get stateListenable;
@@ -27,9 +27,9 @@ Define the abstract `GameController` interface and typed event contracts in Dart
     void dispose();
   }
   ```
-- [ ] Define `GameSpeed` enum (`normal`, `fast`, `instant`).
-- [ ] Define event payloads: `BattleEvent`, `TurnChangedEvent`, `GameOverEvent`.
+- [x] Define `GameSpeed` enum (`normal`, `fast`, `instant`).
+- [x] Define event payloads: `BattleEvent`, `TurnChangedEvent`, `GameOverEvent`.
 
 ## Acceptance Criteria
-- [ ] Interface compiles with zero warnings.
-- [ ] All required UI interaction methods and reactive streams are specified.
+- [x] Interface compiles with zero warnings.
+- [x] All required UI interaction methods and reactive streams are specified.

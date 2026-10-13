@@ -1,6 +1,6 @@
 # Ticket 05.4: In-Game Screen & Floating Glass HUD
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟡 High
 - **Depends on**: `../04-map-rendering/06-map-widget-tests.md`, `../04-map-rendering/02-viewport-and-autofit.md`, `01-app-theme-and-design-system.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §4, §5, §5.2, §7

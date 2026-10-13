@@ -1,6 +1,6 @@
 # Ticket 05.6: Game Over Screen — Cinematic End Card
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟡 High
 - **Depends on**: `01-app-theme-and-design-system.md`, `../03-controllers/06-match-timeline-recorder.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §2.3, §3, §7

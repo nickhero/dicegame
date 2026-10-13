@@ -1,6 +1,6 @@
 # Ticket 04.6: MapWidget Integration & Widget Tests
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🔴 Critical
 - **Depends on**: `03-layered-map-painter.md`, `04-dice-stack-painter.md`, `05-pointer-hit-testing.md`
 - **Target Path**: `packages/client_flutter/lib/ui/game/map_widget.dart`

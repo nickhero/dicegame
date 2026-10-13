@@ -1,6 +1,6 @@
 # Ticket 04.4: Ceramic Dice Stack & Power-Up Painter
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🔴 Critical
 - **Depends on**: `03-layered-map-painter.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §2.3, §2.4, §6

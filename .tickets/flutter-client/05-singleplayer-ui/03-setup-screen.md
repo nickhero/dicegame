@@ -1,6 +1,6 @@
 # Ticket 05.3: Match Setup Screen & Configurator
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟡 High
 - **Depends on**: `01-app-theme-and-design-system.md`, `../01-core-engine/04-map-shapes-and-generator.md`, `../04-map-rendering/03-layered-map-painter.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §2.3, §2.4, §5, §7

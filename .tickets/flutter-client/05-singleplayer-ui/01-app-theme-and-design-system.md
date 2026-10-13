@@ -1,6 +1,6 @@
 # Ticket 05.1: App Theme & Design System
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🔴 Critical (blocks all visual tickets)
 - **Depends on**: none
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) (DS)

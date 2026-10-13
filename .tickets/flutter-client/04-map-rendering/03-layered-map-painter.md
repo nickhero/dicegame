@@ -1,6 +1,6 @@
 # Ticket 04.3: Layered Map Painter ("Physical Tiles")
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🔴 Critical
 - **Depends on**: `01-polygon-path-builder.md`, `02-viewport-and-autofit.md`, `../05-singleplayer-ui/01-app-theme-and-design-system.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §1, §2.3, §4

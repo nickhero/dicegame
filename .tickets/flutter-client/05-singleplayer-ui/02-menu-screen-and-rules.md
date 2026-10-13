@@ -1,6 +1,6 @@
 # Ticket 05.2: Main Menu Screen & Rules Dialog
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟡 High
 - **Depends on**: `01-app-theme-and-design-system.md`, `../04-map-rendering/06-map-widget-tests.md`, `../02-ai-and-tactics/02-ai-decision-engine.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §1, §3, §5, §7

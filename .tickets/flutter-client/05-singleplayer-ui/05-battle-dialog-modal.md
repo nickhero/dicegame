@@ -1,6 +1,6 @@
 # Ticket 05.5: Battle Stage (Dice Duel Presentation)
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟡 High
 - **Depends on**: `01-app-theme-and-design-system.md`, `../06-audio-and-juice/02-dice-roll-animation.md`, `../06-audio-and-juice/06-juice-choreographer.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §3, §7, §8
