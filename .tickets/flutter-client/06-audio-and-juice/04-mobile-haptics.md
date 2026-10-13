@@ -1,6 +1,6 @@
 # Ticket 06.4: Mobile Tactile Haptic Feedback
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟢 Normal
 - **Depends on**: none
 - **Target Path**: `packages/client_flutter/lib/audio/haptics.dart`
@@ -9,17 +9,17 @@
 Integrate native mobile haptic feedback on supported iOS and Android devices, reinforcing tactical actions through tactile pulses.
 
 ## Tasks
-- [ ] Implement `AppHaptics`:
+- [x] Implement `AppHaptics`:
   - `territorySelected()`: Calls `HapticFeedback.selectionClick()`.
   - `diceRolled()`: Calls `HapticFeedback.lightImpact()`.
   - `territoryConquered()`: Calls `HapticFeedback.mediumImpact()`.
   - `playerEliminated()`: Calls `HapticFeedback.heavyImpact()`.
-- [ ] Add settings toggle in settings sheet to enable or disable haptic feedback.
-- [ ] Gracefully no-op on platforms without haptic hardware (macOS, Windows, Linux, Web).
+- [x] Add settings toggle in settings sheet to enable or disable haptic feedback.
+- [x] Gracefully no-op on platforms without haptic hardware (macOS, Windows, Linux, Web).
 
 ## Acceptance Criteria
-- [ ] Haptic pulses trigger reliably on supported mobile hardware.
-- [ ] Settings toggle disables haptic pulses immediately.
+- [x] Haptic pulses trigger reliably on supported mobile hardware.
+- [x] Settings toggle disables haptic pulses immediately.
 
 ## 🎨 Premium Add-On — Haptic Vocabulary
 - [ ] Extend `AppHaptics` with semantic methods used by the Juice Choreographer (06.6): `tap()`, `hoverTick()` (no-op on touch), `dieSettled()`, `clutchImpact()`, `conquest()`, `repelled()`, `eliminated()` (double heavy, 90 ms apart), `turnStart()`, `timerWarning()` (one light pulse per second in the last 5 s).

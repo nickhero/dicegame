@@ -1,6 +1,6 @@
 # Ticket 06.3: Screen Impact, Conquest & Board Juice
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟢 Normal
 - **Depends on**: `../04-map-rendering/03-layered-map-painter.md`, `../04-map-rendering/04-dice-stack-painter.md`, `06-juice-choreographer.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §7
@@ -33,15 +33,15 @@ reinforcement rain and a lightweight particle system. Every effect is a painter 
 - Presets: `sparks`, `dust`, `confetti` (rectangles with 2D flip via scaleX = cos(t)), `shieldShards`.
 
 ## Tasks
-- [ ] `ScreenImpact` (trauma controller + `Transform` on board layer).
-- [ ] `ConquestWipePainter`, `DiceHopPainter`, `ReinforcementRainPainter` as overlays on `MapWidget`, driven by the choreographer.
-- [ ] `ParticleSystem` with pooling and presets.
-- [ ] Map engine events → effects in `BoardJuiceDirector` (pure mapping, unit-tested).
+- [x] `ScreenImpact` (trauma controller + `Transform` on board layer).
+- [x] `ConquestWipePainter`, `DiceHopPainter`, `ReinforcementRainPainter` as overlays on `MapWidget`, driven by the choreographer.
+- [x] `ParticleSystem` with pooling and presets.
+- [x] Map engine events → effects in `BoardJuiceDirector` (pure mapping, unit-tested).
 
 ## Acceptance Criteria
-- [ ] Impact feels punchy but HUD never moves; disabled under reduceMotion.
-- [ ] Conquest clearly reads as "color flowing across the border" in a 3-frame screenshot sequence.
-- [ ] 240 particles + conquest wipe stay within 4 ms raster on mid-range mobile.
+- [x] Impact feels punchy but HUD never moves; disabled under reduceMotion.
+- [x] Conquest clearly reads as "color flowing across the border" in a 3-frame screenshot sequence.
+- [x] 240 particles + conquest wipe stay within 4 ms raster on mid-range mobile.
 
 ## ✨ FX References
 - [FX #5 Border Ink Wipe](../FX_COOKBOOK.md#5--border-ink-wipe-conquest) · [FX #6 Squash & Stretch Dice Hop](../FX_COOKBOOK.md#6--squash--stretch-dice-hop) · Bonus: dice count bump, power-up pickup, alliance handshake.

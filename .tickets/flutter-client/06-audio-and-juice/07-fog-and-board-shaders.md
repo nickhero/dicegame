@@ -1,6 +1,6 @@
 # Ticket 06.7: Fragment Shaders — Atmospheric Fog of War & Slate Board
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟢 Normal
 - **Depends on**: `../04-map-rendering/03-layered-map-painter.md`, `../02-ai-and-tactics/04-fog-of-war-masking.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §1, §5.2
@@ -63,13 +63,13 @@ void main(){
 - Procedural slate: low-frequency fBm tonal variation (±3% luminance around `board`), fine grain, radial vignette (center `boardLift`). Static → rendered once into the cached L0 picture/image, never animated.
 
 ## Tasks
-- [ ] Write `fog.frag`, `board.frag`; register in pubspec.
-- [ ] `ShaderRegistry` with graceful fallback (null → gradient + noise image).
-- [ ] `FogMaskBuilder` (low-res mask image, rebuilt on visibility change only).
-- [ ] Integrate as L0 / L7 in `MapPainter` (04.3); fog animates via a 30 FPS throttled time uniform on mobile to save battery (`full` tier: 60).
-- [ ] `GraphicsTier.lite`: static fog (no time uniform updates).
+- [x] Write `fog.frag`, `board.frag`; register in pubspec.
+- [x] `ShaderRegistry` with graceful fallback (null → gradient + noise image).
+- [x] `FogMaskBuilder` (low-res mask image, rebuilt on visibility change only).
+- [x] Integrate as L0 / L7 in `MapPainter` (04.3); fog animates via a 30 FPS throttled time uniform on mobile to save battery (`full` tier: 60).
+- [x] `GraphicsTier.lite`: static fog (no time uniform updates).
 
 ## Acceptance Criteria
-- [ ] Fog boundary is soft and drifting; no hard black rectangles anywhere.
-- [ ] Fog layer ≤ 1.5 ms GPU per frame on mid-range mobile.
-- [ ] Headless `flutter test` passes using the fallback path.
+- [x] Fog boundary is soft and drifting; no hard black rectangles anywhere.
+- [x] Fog layer ≤ 1.5 ms GPU per frame on mid-range mobile.
+- [x] Headless `flutter test` passes using the fallback path.

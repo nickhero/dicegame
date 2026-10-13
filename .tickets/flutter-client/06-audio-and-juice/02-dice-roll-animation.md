@@ -1,6 +1,6 @@
 # Ticket 06.2: Ceramic Dice Tumbling Sequence
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟢 Normal
 - **Depends on**: `../04-map-rendering/04-dice-stack-painter.md`, `06-juice-choreographer.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §7
@@ -24,7 +24,7 @@ Widget build(BuildContext context) => Transform(
   alignment: Alignment.center,
   transform: Matrix4.identity()
     ..setEntry(3, 2, 0.002)
-    ..translate(_x.value, _y.value)
+    ..translate(x, y)
     ..rotateX(_rx.value)
     ..rotateY(_ry.value)
     ..rotateZ(_rz.value),
@@ -34,13 +34,13 @@ Widget build(BuildContext context) => Transform(
 For the full 3-face look, compose `Stack` of three faces each with its own `Matrix4` (front, top, side) and z-sort by the transformed normal; `GraphicsTier.lite` uses a single face with 2D rotation only.
 
 ## Tasks
-- [ ] Implement `DiceRollAnimation` (single die) and `DiceTray` (column of up to 10 dice incl. Charge extras).
-- [ ] Expose `Future<void> settle(int value, {double timeScale = 1})` used by `BattleTimeline` (05.5) for interleaved settling and slow-mo.
-- [ ] Emit `onImpact(double velocity)` and `onSettle()` callbacks → `JuiceChoreographer` (audio/haptic sync).
-- [ ] Pacing via `MotionScale`: normal 1.0 (360 ms tumble), fast 0.5 (180 ms), instant 0 (render final faces immediately, single impact sound).
-- [ ] Deterministic seeding for golden/replay tests.
+- [x] Implement `DiceRollAnimation` (single die) and `DiceTray` (column of up to 10 dice incl. Charge extras).
+- [x] Expose `Future<void> settle(int value, {double timeScale = 1})` used by `BattleTimeline` (05.5) for interleaved settling and slow-mo.
+- [x] Emit `onImpact(double velocity)` and `onSettle()` callbacks → `JuiceChoreographer` (audio/haptic sync).
+- [x] Pacing via `MotionScale`: normal 1.0 (360 ms tumble), fast 0.5 (180 ms), instant 0 (render final faces immediately, single impact sound).
+- [x] Deterministic seeding for golden/replay tests.
 
 ## Acceptance Criteria
-- [ ] No dropped frames with 18 dice tumbling simultaneously (8 + 2 Charge vs 8) on mid-range mobile.
-- [ ] Final faces always equal the authoritative `BattleResult` rolls (widget test).
-- [ ] Same seed → identical animation frames (golden test at fixed timestamps).
+- [x] No dropped frames with 18 dice tumbling simultaneously (8 + 2 Charge vs 8) on mid-range mobile.
+- [x] Final faces always equal the authoritative `BattleResult` rolls (widget test).
+- [x] Same seed → identical animation frames (golden test at fixed timestamps).

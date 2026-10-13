@@ -5,6 +5,7 @@ import 'package:client_flutter/game/models/game_state.dart';
 import 'package:client_flutter/game/models/territory.dart';
 import 'package:client_flutter/ui/game/map_viewport.dart';
 import 'package:client_flutter/ui/game/painters/territory_path_builder.dart';
+import 'package:client_flutter/ui/game/shaders/shader_registry.dart';
 import 'package:client_flutter/ui/theme/palette.dart';
 import 'package:flutter/widgets.dart';
 
@@ -47,9 +48,9 @@ class BoardVisualHash {
   int get hashCode => _hash;
 }
 
-/// CustomPainter rendering physical raised game tiles on slate (Ticket 04.3).
+/// CustomPainter rendering physical raised game tiles on slate (Ticket 04.3, 06.7).
 ///
-/// Records layers L1–L6 into a GPU-resident [ui.Picture] and replays it with
+/// Records layers L0–L7 into a GPU-resident [ui.Picture] and replays it with
 /// a single [Canvas.drawPicture] call.
 class MapPainter extends CustomPainter {
   MapPainter({
@@ -58,6 +59,8 @@ class MapPainter extends CustomPainter {
     required this.state,
     this.isLiteTier = false,
     this.visibleTerritoryIds,
+    this.fogMaskImage,
+    this.animationTime = 0.0,
   }) : currentHash = BoardVisualHash(
           owners: <int>[
             for (final Territory t in state.territories) t.ownerIndex,
@@ -80,6 +83,8 @@ class MapPainter extends CustomPainter {
   final GameState state;
   final bool isLiteTier;
   final Set<int>? visibleTerritoryIds;
+  final ui.Image? fogMaskImage;
+  final double animationTime;
   final BoardVisualHash currentHash;
 
   static ui.Picture? _cachedPicture;
@@ -103,6 +108,22 @@ class MapPainter extends CustomPainter {
   ui.Picture _recordBoardPicture(Size size) {
     final ui.PictureRecorder recorder = ui.PictureRecorder();
     final Canvas canvas = Canvas(recorder, Offset.zero & size);
+
+    // L0: Procedural slate board background
+    if (ShaderRegistry.boardProgram != null && !isLiteTier) {
+      final shader = ShaderRegistry.boardProgram!.fragmentShader()
+        ..setFloat(0, size.width)
+        ..setFloat(1, size.height);
+      canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
+    } else {
+      final boardPaint = Paint()
+        ..shader = const RadialGradient(
+          center: Alignment.center,
+          radius: 0.9,
+          colors: [Palette.boardLift, Palette.board],
+        ).createShader(Offset.zero & size);
+      canvas.drawRect(Offset.zero & size, boardPaint);
+    }
 
     // Apply viewport transform so world paths scale and position accurately
     canvas.save();
@@ -191,20 +212,35 @@ class MapPainter extends CustomPainter {
       }
     }
 
+    canvas.restore();
+
     // L7: Fog of War overlay (for territories not in visibleTerritoryIds)
     if (visibleTerritoryIds != null) {
-      final Paint fogPaint = Paint()
-        ..color = Palette.board.withValues(alpha: 0.85);
+      if (ShaderRegistry.fogProgram != null && fogMaskImage != null && !isLiteTier) {
+        final fogShader = ShaderRegistry.fogProgram!.fragmentShader()
+          ..setFloat(0, size.width)
+          ..setFloat(1, size.height)
+          ..setFloat(2, animationTime)
+          ..setImageSampler(0, fogMaskImage!);
+        canvas.drawRect(Offset.zero & size, Paint()..shader = fogShader);
+      } else {
+        // Fallback procedural fog in world coordinates
+        canvas.save();
+        canvas.translate(viewport.translation.dx, viewport.translation.dy);
+        canvas.scale(viewport.scale, viewport.scale);
+        final Paint fogPaint = Paint()
+          ..color = Palette.board.withValues(alpha: 0.85);
 
-      for (final Territory t in sortedTerritories) {
-        if (!visibleTerritoryIds!.contains(t.id)) {
-          final Path path = pathBuilder.pathOf(t.id);
-          canvas.drawPath(path, fogPaint);
+        for (final Territory t in sortedTerritories) {
+          if (!visibleTerritoryIds!.contains(t.id)) {
+            final Path path = pathBuilder.pathOf(t.id);
+            canvas.drawPath(path, fogPaint);
+          }
         }
+        canvas.restore();
       }
     }
 
-    canvas.restore();
     return recorder.endRecording();
   }
 

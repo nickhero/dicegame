@@ -1,6 +1,6 @@
 # Ticket 06.1: Sound Effects Service & Asset Management
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟢 Normal
 - **Depends on**: `../00-setup/02-pubspec-dependencies.md`
 - **Target Path**: `packages/client_flutter/lib/audio/sound_service.dart`
@@ -9,7 +9,7 @@
 Implement the audio manager using `audioplayers` with preloaded sound pools for low-latency playback of sound effects, volume management, and persistent mute settings.
 
 ## Tasks
-- [ ] Implement `SoundService`:
+- [x] Implement `SoundService`:
   - Sound effect cues:
     - `diceRoll`: Rattle of tumbling dice.
     - `diceImpact`: Clatter when dice land.
@@ -20,11 +20,11 @@ Implement the audio manager using `audioplayers` with preloaded sound pools for 
     - `elimination`: Dramatic chord on player elimination.
   - Preload audio assets into memory pools.
   - Persistent volume level and mute toggle stored via `shared_preferences`.
-- [ ] Add sound effect audio assets in `packages/client_flutter/assets/audio/`.
+- [x] Add sound effect audio assets in `packages/client_flutter/assets/audio/`.
 
 ## Acceptance Criteria
-- [ ] Sounds play instantly with no noticeable latency.
-- [ ] Mute state persists across app restarts.
+- [x] Sounds play instantly with no noticeable latency.
+- [x] Mute state persists across app restarts.
 
 ## 🎨 Premium Add-On — Sound Design Spec
 - [ ] Extend the cue list: `diceImpactHeavy`, `diceRollLoop`, `chargeZap`, `shieldClang`, `tick` (reinforcement / dice hop, pitched), `medalChime`, `heartbeat` (clutch slow-mo), `uiHover` (desktop, −18 dB), `toggle`.

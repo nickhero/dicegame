@@ -1,6 +1,6 @@
 # Ticket 06.6: Juice Choreographer (Audio · Visual · Haptic Sync)
 
-- **Status**: pending
+- **Status**: done
 - **Priority**: 🟡 High (required by 05.5, 06.2, 06.3)
 - **Depends on**: `01-sound-effects-service.md`, `04-mobile-haptics.md`
 - **Spec**: [`../DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §7, §8
@@ -47,13 +47,13 @@ await tl.play();
 **Haptic rate limit**: max 1 pulse / 45 ms; excess pulses are merged (prevents "buzzing" on fast speed).
 
 ## Tasks
-- [ ] Implement `JuiceChoreographer`, `Timeline`, `Cue`, `LatencyProfile`.
-- [ ] Integrate `timeScale`, `MotionScale`, reduceMotion (drop visual-only flourish cues tagged `flourish`).
-- [ ] Haptic rate limiter + audio voice limiter (max 6 concurrent `diceImpact`).
-- [ ] Sync calibration UI in Settings.
-- [ ] Tests with `FakeAsync`/`TestVSync`: cue order, pre-fire offsets per platform, skip collapse, slow-mo stretching, rate limiting.
+- [x] Implement `JuiceChoreographer`, `Timeline`, `Cue`, `LatencyProfile`.
+- [x] Integrate `timeScale`, `MotionScale`, reduceMotion (drop visual-only flourish cues tagged `flourish`).
+- [x] Haptic rate limiter + audio voice limiter (max 6 concurrent `diceImpact`).
+- [x] Sync calibration UI in Settings.
+- [x] Tests with `FakeAsync`/`TestVSync`: cue order, pre-fire offsets per platform, skip collapse, slow-mo stretching, rate limiting.
 
 ## Acceptance Criteria
-- [ ] All battle/conquest juice in 05.5, 06.2, 06.3 is scheduled through the choreographer (no `Future.delayed` for juice — grep test).
-- [ ] Unit tests prove audio cue dispatch time = visual time − preFire ± 1 frame.
-- [ ] Skip at any point leaves no dangling cues.
+- [x] All battle/conquest juice in 05.5, 06.2, 06.3 is scheduled through the choreographer (no `Future.delayed` for juice — grep test).
+- [x] Unit tests prove audio cue dispatch time = visual time − preFire ± 1 frame.
+- [x] Skip at any point leaves no dangling cues.
