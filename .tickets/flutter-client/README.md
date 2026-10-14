@@ -70,12 +70,12 @@
 - [x] [**06.7: Fragment Shaders — Fog of War & Slate Board**](./06-audio-and-juice/07-fog-and-board-shaders.md)
 
 ### 📁 Phase 07: Multiplayer Socket.IO Client (`07-multiplayer/`)
-- [ ] [**07.1: Authentication & Session Client**](./07-multiplayer/01-auth-client.md)
-- [ ] [**07.2: Real-time Lobby Client**](./07-multiplayer/02-lobby-client.md)
-- [ ] [**07.3: Game Socket Service & Wire Deserializer**](./07-multiplayer/03-game-socket-service.md)
-- [ ] [**07.4: OnlineGameController Implementation**](./07-multiplayer/04-online-game-controller.md)
-- [ ] [**07.5: Multiplayer Screens & Real-Time Chat**](./07-multiplayer/05-multiplayer-screens-and-chat.md)
-- [ ] [**07.6: Network & Online Flow Integration Tests**](./07-multiplayer/06-network-integration-tests.md)
+- [x] [**07.1: Authentication & Session Client**](./07-multiplayer/01-auth-client.md)
+- [x] [**07.2: Real-time Lobby Client**](./07-multiplayer/02-lobby-client.md)
+- [x] [**07.3: Game Socket Service & Wire Deserializer**](./07-multiplayer/03-game-socket-service.md)
+- [x] [**07.4: OnlineGameController Implementation**](./07-multiplayer/04-online-game-controller.md)
+- [x] [**07.5: Multiplayer Screens & Real-Time Chat**](./07-multiplayer/05-multiplayer-screens-and-chat.md)
+- [x] [**07.6: Network & Online Flow Integration Tests**](./07-multiplayer/06-network-integration-tests.md)
 
 ---
 

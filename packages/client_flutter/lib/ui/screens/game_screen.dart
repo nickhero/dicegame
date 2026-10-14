@@ -1,15 +1,18 @@
 import 'dart:async';
 
 import 'package:client_flutter/controllers/game_controller.dart';
+import 'package:client_flutter/controllers/online_game_controller.dart';
 import 'package:client_flutter/game/models/game_state.dart';
 import 'package:client_flutter/game/models/player.dart';
 import 'package:client_flutter/game/models/territory.dart';
 import 'package:client_flutter/game/utils/graph_utils.dart';
+import 'package:client_flutter/network/game_socket_service.dart';
 import 'package:client_flutter/ui/battle/battle_stage.dart';
 import 'package:client_flutter/ui/battle/battle_tier.dart';
 import 'package:client_flutter/ui/game/map_widget.dart';
 import 'package:client_flutter/ui/screens/hud/end_turn_orb.dart';
 import 'package:client_flutter/ui/screens/hud/event_toasts.dart';
+import 'package:client_flutter/ui/screens/hud/in_game_chat_sheet.dart';
 import 'package:client_flutter/ui/screens/hud/player_ribbon.dart';
 import 'package:client_flutter/ui/screens/hud/territory_inspector.dart';
 import 'package:client_flutter/ui/theme/palette.dart';
@@ -26,10 +29,14 @@ class GameScreen extends StatefulWidget {
     required this.controller,
     super.key,
     this.onSurrender,
+    this.chatStream,
+    this.onSendChatMessage,
   });
 
   final GameController controller;
   final VoidCallback? onSurrender;
+  final Stream<ChatMessagePayload>? chatStream;
+  final ValueChanged<String>? onSendChatMessage;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -37,9 +44,13 @@ class GameScreen extends StatefulWidget {
 
 class _GameScreenState extends State<GameScreen> {
   final List<String> _recentEvents = <String>[];
+  final List<ChatMessagePayload> _chatMessages = <ChatMessagePayload>[];
+  int _unreadChatCount = 0;
+  bool _isChatOpen = false;
   final FocusNode _focusNode = FocusNode();
   StreamSubscription<String>? _toastSub;
   StreamSubscription<BattleEvent>? _battleSub;
+  StreamSubscription<ChatMessagePayload>? _chatSub;
   BattleEvent? _currentBattle;
   BattleTier _currentBattleTier = BattleTier.t1Stage;
 
@@ -77,14 +88,62 @@ class _GameScreenState extends State<GameScreen> {
         }
       });
     });
+
+    final Stream<ChatMessagePayload>? chatIn = widget.chatStream ??
+        (widget.controller is OnlineGameController
+            ? (widget.controller as OnlineGameController).socketService.chatStream
+            : null);
+    if (chatIn != null) {
+      _chatSub = chatIn.listen((ChatMessagePayload chat) {
+        if (!mounted) return;
+        setState(() {
+          _chatMessages.add(chat);
+          if (!_isChatOpen) {
+            _unreadChatCount++;
+          }
+        });
+      });
+    }
   }
 
   @override
   void dispose() {
     _toastSub?.cancel();
     _battleSub?.cancel();
+    _chatSub?.cancel();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _showChatModal() {
+    setState(() {
+      _isChatOpen = true;
+      _unreadChatCount = 0;
+    });
+
+    final ValueChanged<String> sendCallback = widget.onSendChatMessage ??
+        (widget.controller is OnlineGameController
+            ? (widget.controller as OnlineGameController).socketService.sendChat
+            : (_) {});
+
+    showDialog<void>(
+      context: context,
+      barrierColor: const Color(0x990A0D13),
+      builder: (BuildContext ctx) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          child: InGameChatSheet(
+            messages: _chatMessages,
+            onSendMessage: sendCallback,
+            onClose: () => Navigator.of(ctx).pop(),
+          ),
+        );
+      },
+    ).then((_) {
+      if (mounted) {
+        setState(() => _isChatOpen = false);
+      }
+    });
   }
 
   int _calculateLCC(GameState state, int playerIndex) {
@@ -213,20 +272,34 @@ class _GameScreenState extends State<GameScreen> {
                   ),
                 ),
 
-                // 3. Top-Right: Pause / Options Menu Button
+                // 3. Top-Right: Chat trigger + Pause / Options Menu Button
                 Positioned(
                   top: Space.m,
                   right: Space.m,
                   child: SafeArea(
-                    child: GlassPanel(
-                      padding: const EdgeInsets.all(Space.xs),
-                      radius: Radii.chip,
-                      child: IconButton(
-                        icon: const Icon(Icons.pause, size: 20.0),
-                        color: Palette.textPrimary,
-                        tooltip: 'Pause Menu',
-                        onPressed: _showPauseMenu,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        if (widget.chatStream != null ||
+                            widget.onSendChatMessage != null ||
+                            widget.controller is OnlineGameController) ...<Widget>[
+                          InGameChatTrigger(
+                            onPressed: _showChatModal,
+                            unreadCount: _unreadChatCount,
+                          ),
+                          const SizedBox(width: Space.s),
+                        ],
+                        GlassPanel(
+                          padding: const EdgeInsets.all(Space.xs),
+                          radius: Radii.chip,
+                          child: IconButton(
+                            icon: const Icon(Icons.pause, size: 20.0),
+                            color: Palette.textPrimary,
+                            tooltip: 'Pause Menu',
+                            onPressed: _showPauseMenu,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

@@ -12,10 +12,12 @@ class MenuScreen extends StatefulWidget {
   const MenuScreen({
     super.key,
     this.onPlay,
+    this.onOnline,
     this.onSettings,
   });
 
   final VoidCallback? onPlay;
+  final VoidCallback? onOnline;
   final VoidCallback? onSettings;
 
   @override
@@ -183,41 +185,49 @@ class _MenuScreenState extends State<MenuScreen>
                               ),
                               const SizedBox(height: Space.m),
 
-                              // Online Button (Disabled until Ph. 07)
-                              Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: TactileButton(
-                                      label: 'Online Multiplayer',
-                                      variant: ButtonVariant.secondary,
-                                      enabled: false,
-                                      onPressed: () {},
-                                    ),
-                                  ),
-                                  const SizedBox(width: Space.s),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: Space.s,
-                                      vertical: Space.xs,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Palette.surfaceHigh,
-                                      borderRadius: BorderRadius.circular(Radii.chip),
-                                      border: Border.all(
-                                        color: const Color(0x33FFFFFF),
-                                        width: 1.0,
+                              // Online Multiplayer Button
+                              if (widget.onOnline != null)
+                                TactileButton(
+                                  key: const Key('menu_online_btn'),
+                                  label: 'Online Multiplayer',
+                                  variant: ButtonVariant.secondary,
+                                  onPressed: widget.onOnline,
+                                )
+                              else
+                                Row(
+                                  children: <Widget>[
+                                    Expanded(
+                                      child: TactileButton(
+                                        label: 'Online Multiplayer',
+                                        variant: ButtonVariant.secondary,
+                                        enabled: false,
+                                        onPressed: () {},
                                       ),
                                     ),
-                                    child: Text(
-                                      'Soon',
-                                      style: AppType.caption.copyWith(
-                                        color: Palette.textTertiary,
-                                        fontWeight: FontWeight.w700,
+                                    const SizedBox(width: Space.s),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: Space.s,
+                                        vertical: Space.xs,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Palette.surfaceHigh,
+                                        borderRadius: BorderRadius.circular(Radii.chip),
+                                        border: Border.all(
+                                          color: const Color(0x33FFFFFF),
+                                          width: 1.0,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'Soon',
+                                        style: AppType.caption.copyWith(
+                                          color: Palette.textTertiary,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
                               const SizedBox(height: Space.m),
 
                               // How to Play

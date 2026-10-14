@@ -1,6 +1,6 @@
 # Ticket 07.3: Game Socket Service & Wire Deserializer
 
-- **Status**: pending
+- **Status**: completed
 - **Priority**: 🟡 High
 - **Depends on**: `01-auth-client.md`, `../01-core-engine/02-core-domain-models-and-constants.md`
 - **Target Path**: `packages/client_flutter/lib/network/game_socket_service.dart` and `wire_deserializer.dart`
@@ -10,10 +10,10 @@
 Implement the Socket.IO `/game` namespace client and wire protocol deserializer. Convert server compressed array formats (`WireGameState`) into typed Flutter `GameState` models.
 
 ## Tasks
-- [ ] Implement `WireDeserializer`:
+- [x] Implement `WireDeserializer`:
   - Decode `WireGameState` (compressed integer arrays representing territory owners and dice counts) into Dart `GameState` and `Territory` objects.
   - Port test vectors from `packages/client/tests/network/deserializeState.test.ts`.
-- [ ] Implement `GameSocketService`:
+- [x] Implement `GameSocketService`:
   - Connect to `/game` namespace with JWT auth token.
   - Subscribe to server pushes:
     - `game:stateUpdate`: Authoritative game state updates.
@@ -23,8 +23,8 @@ Implement the Socket.IO `/game` namespace client and wire protocol deserializer.
     - `game:playerDisconnected` / `game:playerReconnected`: Network status events.
     - `game:chatMessage`: In-game chat broadcast.
     - `game:allianceProposal` / `game:allianceFormed` / `game:allianceBroken`: Diplomacy events.
-- [ ] Support socket reconnection and graceful state recovery within the 30-second grace period.
+- [x] Support socket reconnection and graceful state recovery within the 30-second grace period.
 
 ## Acceptance Criteria
-- [ ] Wire state deserializes accurately to domain models with zero loss of fidelity.
-- [ ] Tests pass cleanly with `flutter test test/network/deserialize_state_test.dart`.
+- [x] Wire state deserializes accurately to domain models with zero loss of fidelity.
+- [x] Tests pass cleanly with `flutter test test/network/deserialize_state_test.dart`.
