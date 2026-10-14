@@ -477,21 +477,20 @@ class GameSocketService {
       return completer.future;
     }
 
-    if (payload != null) {
-      _socket!.emitWithAck(
-        event,
-        payload,
-        ack: (dynamic res) => completer.complete(SocketAckResult.fromRaw(res)),
-      );
-    } else {
-      _socket!.emitWithAck(
-        event,
-        <String, dynamic>{},
-        ack: (dynamic res) => completer.complete(SocketAckResult.fromRaw(res)),
-      );
-    }
+    _socket!.emitWithAck(
+      event,
+      payload,
+      ack: (dynamic res) {
+        if (!completer.isCompleted) {
+          completer.complete(SocketAckResult.fromRaw(res));
+        }
+      },
+    );
 
-    return completer.future;
+    return completer.future.timeout(
+      const Duration(seconds: 10),
+      onTimeout: () => const SocketAckResult(success: false, errorMessage: 'Request timed out'),
+    );
   }
 
   void dispose() {

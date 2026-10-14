@@ -59,6 +59,12 @@ export function setupGameActionHandlers(
     return (game?.config.turnTimerDuration ?? 0) as TurnTimerDuration;
   }
 
+  function extractAck(arg1: unknown, arg2?: unknown): (res: unknown) => void {
+    if (typeof arg2 === 'function') return arg2 as (res: unknown) => void;
+    if (typeof arg1 === 'function') return arg1 as (res: unknown) => void;
+    return () => {};
+  }
+
   function emitStateUpdate(gameId: string, game: ActiveGame) {
     for (const [, sock] of gameNamespace.sockets) {
       if (sock.rooms.has(`game:${gameId}`) && sock.data.userId) {
@@ -135,7 +141,8 @@ export function setupGameActionHandlers(
   });
 
   // game:endTurn — End current turn
-  socket.on('game:endTurn', (ack) => {
+  socket.on('game:endTurn', (arg1?: unknown, arg2?: unknown) => {
+    const ack = extractAck(arg1, arg2);
     if (isRateLimited()) {
       return ack({ success: false, error: RATE_LIMITED_ERROR });
     }
@@ -225,7 +232,8 @@ export function setupGameActionHandlers(
   });
 
   // game:surrender — not rate-limited (one-time critical action)
-  socket.on('game:surrender', (ack) => {
+  socket.on('game:surrender', (arg1?: unknown, arg2?: unknown) => {
+    const ack = extractAck(arg1, arg2);
     if (socket.data.isSpectator) {
       return ack({ success: false, error: SPECTATOR_ERROR });
     }
@@ -262,7 +270,8 @@ export function setupGameActionHandlers(
   });
 
   // game:undo
-  socket.on('game:undo', (ack) => {
+  socket.on('game:undo', (arg1?: unknown, arg2?: unknown) => {
+    const ack = extractAck(arg1, arg2);
     if (isRateLimited()) {
       return ack({ success: false, error: RATE_LIMITED_ERROR });
     }

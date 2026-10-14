@@ -314,7 +314,9 @@ class _WaitingRoomScreenState extends State<WaitingRoomScreen> {
   }
 
   Future<void> _leaveRoom() async {
-    await widget.socketService.leaveGame();
+    try {
+      await widget.socketService.leaveGame();
+    } catch (_) {}
     try {
       await widget.lobbyClient.leaveGame(widget.gameId);
     } catch (_) {}
