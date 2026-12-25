@@ -1,0 +1,174 @@
+/* windows, ribbons, notes */
+.dw-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  padding: calc(var(--px) * 10);
+  background: rgb(7 11 26 / 0.66);
+  animation: dw-veil 140ms steps(4);
+}
+@keyframes dw-veil {
+  from {
+    background-color: transparent;
+  }
+}
+.dw-window {
+  display: flex;
+  flex-direction: column;
+  width: calc(var(--px) * 300);
+  max-width: 100%;
+  max-height: 100%;
+  outline: none;
+  animation: dw-drop 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.dw-window.wide {
+  width: calc(var(--px) * 460);
+}
+@keyframes dw-drop {
+  0% {
+    translate: 0 calc(var(--px) * -60);
+    opacity: 0;
+  }
+  60% {
+    translate: 0 calc(var(--px) * 4);
+    opacity: 1;
+  }
+  80% {
+    translate: 0 calc(var(--px) * -2);
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+.dw-window > header {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--px) * 7);
+  min-height: calc(var(--px) * 24);
+  padding: 0 calc(var(--px) * 24) calc(var(--px) * 9);
+  margin-bottom: calc(var(--px) * 5);
+  color: var(--text);
+  text-align: center;
+  background: var(--pic-flourish) 50% 100% / calc(var(--px) * 48) no-repeat;
+}
+.dw-window > header > .dw-x {
+  position: absolute;
+  right: calc(var(--px) * -4);
+  top: calc(var(--px) * -2);
+}
+.dw-window > .dw-body {
+  overflow: auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: calc(var(--px) * 6);
+  padding: calc(var(--px) * 3);
+  overscroll-behavior: contain;
+}
+.dw-window p {
+  line-height: 1.15;
+  text-wrap: pretty;
+}
+.dw-window > .dw-body > p:only-child {
+  padding: calc(var(--px) * 4) 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.dw-window > footer {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--px) * 8);
+  padding-top: calc(var(--px) * 9);
+}
+.dw-window > footer > .dw-btn {
+  min-width: calc(var(--px) * 76);
+}
+
+.dw-toasts {
+  position: absolute;
+  top: calc(var(--px) * 34);
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--px) * 2);
+  z-index: 60;
+  pointer-events: none !important;
+  max-width: 92%;
+}
+.dw-toast {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 6);
+  min-height: calc(var(--px) * 24);
+  max-width: 100%;
+  padding: calc(var(--px) * 4) calc(var(--px) * 12) calc(var(--px) * 6);
+  border: 0 solid transparent;
+  border-image: var(--note) 8 fill / calc(var(--px) * 8) / 0 stretch;
+  text-shadow: 0 var(--px) 0 rgb(7 11 26 / 0.75);
+  animation: dw-ribbon 220ms steps(7);
+}
+.dw-toast.info {
+  --note: var(--frame-note-info);
+}
+.dw-toast.success {
+  --note: var(--frame-note-success);
+}
+.dw-toast.warning {
+  --note: var(--frame-note-warning);
+}
+.dw-toast.error {
+  --note: var(--frame-note-error);
+}
+@keyframes dw-ribbon {
+  from {
+    clip-path: inset(0 46%);
+    translate: 0 calc(var(--px) * -8);
+  }
+  to {
+    clip-path: inset(0 0);
+    translate: 0 0;
+  }
+}
+
+.dw-tip {
+  position: fixed;
+  z-index: 70;
+  max-width: calc(var(--px) * 190);
+  padding: calc(var(--px) * 3) calc(var(--px) * 6) calc(var(--px) * 4);
+  color: #141d36;
+  background: var(--text);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 var(--px) 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink);
+  pointer-events: none !important;
+  animation: dw-tip 90ms steps(3);
+}
+@keyframes dw-tip {
+  from {
+    translate: 0 calc(var(--px) * 4);
+    opacity: 0;
+  }
+}
+
+.calm #ui *,
+.calm #ui *::before,
+.calm #ui *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+}
+.calm #ui .dw-tumble {
+  animation-duration: 3s, 0s !important;
+  animation-iteration-count: infinite, 1 !important;
+}

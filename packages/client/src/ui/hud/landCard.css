@@ -1,0 +1,57 @@
+/* a small slip beside the land: it must not hide the others */
+.hud-land {
+  width: max-content;
+  min-width: calc(var(--px) * 84);
+  max-width: calc(var(--px) * 138);
+  padding: calc(var(--px) * 5) calc(var(--px) * 7) calc(var(--px) * 6) calc(var(--px) * 6);
+  line-height: 1;
+  background: var(--night);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 0 0 calc(var(--px) * 2) var(--line),
+    0 calc(var(--px) * 3) 0 rgb(7 11 26 / 0.45);
+  animation: hud-card 120ms steps(4);
+}
+@keyframes hud-card {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--px) * 6);
+  }
+}
+.hud-land header {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 5);
+}
+.hud-land header > div {
+  min-width: 0;
+}
+.hud-land h3 {
+  font: 500 calc(var(--px) * 13.75) / 1.05 var(--font-label);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-land-owner {
+  color: var(--tone-light, var(--muted));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-land.fogged header > .dw-icon {
+  color: var(--muted);
+}
+.hud-land-power {
+  display: flex;
+  gap: calc(var(--px) * 5);
+  margin-top: calc(var(--px) * 4);
+  color: var(--muted);
+}
+.hud-land-power .dw-icon {
+  color: var(--gold);
+}
+.hud-land-power b {
+  font-weight: 400;
+  color: var(--text);
+}

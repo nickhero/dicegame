@@ -1,0 +1,286 @@
+.setup {
+  --width: calc(var(--px) * 304);
+}
+.setup.narrow {
+  --width: calc(var(--px) * 262);
+}
+.setup-panel {
+  position: absolute;
+  left: calc(var(--px) * 8);
+  top: calc(var(--px) * 8);
+  bottom: calc(var(--px) * 8);
+  width: var(--width);
+  display: flex;
+  flex-direction: column;
+  animation: setup-in 420ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.setup-panel > h2 {
+  flex: none;
+}
+.setup-panel > .dw-tabs {
+  flex: none;
+}
+.setup-panel > .dw-tabs .dw-btn {
+  flex: 1;
+  padding-inline: calc(var(--px) * 4);
+}
+.setup-parts {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin-top: calc(var(--px) * 6);
+  padding: calc(var(--px) * 3) calc(var(--px) * 3) calc(var(--px) * 3) calc(var(--px) * 2);
+  overscroll-behavior: contain;
+}
+.setup-part {
+  display: none;
+  gap: calc(var(--px) * 8);
+  align-content: start;
+}
+.setup-part.open {
+  display: grid;
+  animation: setup-part 160ms steps(5);
+}
+.setup-panel > footer {
+  flex: none;
+  display: flex;
+  gap: calc(var(--px) * 6);
+  align-items: flex-end;
+  padding-top: calc(var(--px) * 7);
+}
+.setup-panel > footer > .primary {
+  flex: 1;
+  padding-inline: calc(var(--px) * 6);
+}
+.setup-panel > footer > .plain {
+  min-height: calc(var(--px) * 34);
+}
+.setup-shapes .dw-choice {
+  gap: 0;
+}
+.setup-shapes .dw-choice > .dw-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: calc(var(--px) * 1);
+  padding: calc(var(--px) * 4) 0 calc(var(--px) * 5);
+  font: 400 calc(var(--px) * 13.5) / 1 var(--font-text);
+}
+.setup-shapes .dw-choice > .dw-btn:not(.on) .dw-sketch {
+  filter: saturate(0.55) brightness(0.72);
+}
+.setup-seed,
+.setup-name {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(var(--px) * 5);
+  align-items: start;
+}
+.setup-seed > .dw-btn,
+.setup-name > .dw-btn {
+  margin-top: calc(var(--px) * 18);
+}
+.setup-seats {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: calc(var(--px) * 3);
+}
+.setup-seat {
+  display: grid;
+  grid-template-columns: calc(var(--px) * 15) calc(var(--px) * 54) 1fr auto;
+  gap: calc(var(--px) * 5);
+  align-items: center;
+  min-height: calc(var(--px) * 24);
+}
+.setup-seat > b {
+  font-weight: 400;
+}
+.setup-you {
+  color: var(--gold);
+}
+.setup-seat > p {
+  display: none;
+}
+.setup-flags {
+  display: grid;
+  gap: calc(var(--px) * 3);
+}
+.setup-flags .dw-toggle {
+  min-height: calc(var(--px) * 34);
+  padding-block: calc(var(--px) * 2);
+  white-space: normal;
+}
+.setup-flags small {
+  display: block;
+  font: 400 calc(var(--px) * 13.5) / 1 var(--font-text);
+  color: var(--muted);
+}
+.setup-words {
+  min-height: calc(var(--px) * 48);
+  color: var(--gold);
+}
+
+.setup-stage {
+  position: absolute;
+  left: calc(var(--width) + var(--px) * 16);
+  right: calc(var(--px) * 8);
+  top: calc(var(--px) * 8);
+  bottom: calc(var(--px) * 8);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+.setup-title {
+  text-align: center;
+  padding: calc(var(--px) * 2) calc(var(--px) * 20);
+  pointer-events: none !important;
+  text-shadow:
+    0 var(--px) 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 calc(var(--px) * 3) 0 rgb(7 11 26 / 0.55);
+}
+.setup-title > * {
+  pointer-events: none !important;
+}
+.setup-title > h2 {
+  font: 600 calc(var(--px) * 22) / 1 var(--font-label);
+  min-height: 1em;
+  text-wrap: balance;
+}
+.setup.vast .setup-title > h2 {
+  font-size: calc(var(--px) * 33);
+}
+.setup-title.new {
+  animation: setup-name 360ms steps(8);
+}
+.setup-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--px) * 6);
+  animation: setup-foot 300ms 260ms steps(8) backwards;
+}
+.setup-sample {
+  display: flex;
+  gap: calc(var(--px) * 5);
+  align-items: center;
+  padding: calc(var(--px) * 4) calc(var(--px) * 8);
+  background: rgb(9 7 24 / 0.78);
+  pointer-events: none !important;
+}
+
+@keyframes setup-in {
+  from {
+    translate: -110% 0;
+  }
+}
+@keyframes setup-part {
+  from {
+    opacity: 0;
+    translate: calc(var(--px) * -10) 0;
+  }
+}
+@keyframes setup-foot {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--px) * 30);
+  }
+}
+@keyframes setup-name {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--px) * -10);
+  }
+}
+.setup.leaving > .setup-panel {
+  transition: translate 230ms cubic-bezier(0.6, 0, 0.9, 0.5);
+  translate: -110% 0;
+}
+.setup.leaving > .setup-stage {
+  transition: opacity 160ms steps(5);
+  opacity: 0;
+}
+
+/* a high window: everything is larger and the rivals are described */
+.setup.tall {
+  --width: calc(var(--px) * 324);
+}
+.setup.tall .setup-panel {
+  top: 0;
+  bottom: 0;
+  margin: auto 0;
+  height: calc(var(--px) * 428);
+  left: calc(var(--px) * 14);
+}
+.setup.tall .setup-stage {
+  left: calc(var(--width) + var(--px) * 22);
+}
+.setup.tall .setup-part {
+  gap: calc(var(--px) * 13);
+}
+.setup.tall .setup-parts {
+  margin-top: calc(var(--px) * 9);
+}
+.setup.tall .setup-shapes .dw-choice {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.setup.tall .setup-shapes .dw-sketch {
+  zoom: 1.5;
+}
+.setup.tall .setup-seats {
+  gap: calc(var(--px) * 5);
+}
+.setup.tall .setup-seat > p {
+  display: block;
+  grid-column: 3 / -1;
+  margin-top: calc(var(--px) * -2);
+  color: var(--muted);
+  line-height: 1;
+}
+.setup.tall .setup-flags {
+  gap: calc(var(--px) * 8);
+}
+
+.setup-editor > .dw-body {
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--px) * 18);
+}
+.setup-half {
+  display: grid;
+  gap: calc(var(--px) * 7);
+  align-content: start;
+  min-width: 0;
+}
+.setup-presets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: calc(var(--px) * 3);
+  max-height: calc(var(--px) * 96);
+  overflow: auto;
+}
+.setup-presets > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: calc(var(--px) * 3);
+}
+.setup-presets > li > .plain {
+  justify-content: flex-start;
+}
+.setup-presets > .none {
+  display: block;
+  color: var(--muted);
+}
+.setup.narrow .dw-choice .dw-icon {
+  display: none;
+}
+.setup.narrow .setup-panel .dw-tabs .dw-icon {
+  display: inline-block;
+}

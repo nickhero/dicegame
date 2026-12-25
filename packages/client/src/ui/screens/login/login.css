@@ -1,0 +1,112 @@
+/* A gate in the middle of the harbour. */
+#ui .login {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: calc(var(--px) * 8);
+  padding: calc(var(--px) * 8);
+  pointer-events: none;
+}
+.login-title {
+  text-align: center;
+  font: 400 calc(var(--px) * 64.5)/0.8 var(--font-title);
+  color: var(--gold);
+  text-shadow:
+    0 var(--px) 0 var(--gold),
+    0 calc(var(--px) * 2) 0 var(--line),
+    0 calc(var(--px) * 3) 0 var(--ink),
+    0 calc(var(--px) * 5) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    0 calc(var(--px) * -1) 0 var(--ink);
+}
+.login-sub {
+  font: 500 calc(var(--px) * 13.75)/1 var(--font-label);
+  color: var(--text);
+  text-shadow:
+    0 var(--px) 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    0 calc(var(--px) * -1) 0 var(--ink);
+}
+.login-gate.dw-panel {
+  width: calc(var(--px) * 340);
+  display: grid;
+  gap: calc(var(--px) * 7);
+}
+.login-gate .dw-tabs {
+  display: flex;
+}
+.login-gate .dw-tabs .dw-choice {
+  flex: 1;
+  display: flex;
+}
+.login-gate .dw-tabs .dw-btn {
+  flex: 1;
+}
+.login-hint {
+  text-align: center;
+  min-height: calc(var(--px) * 14);
+}
+.login-form {
+  display: grid;
+  gap: calc(var(--px) * 5);
+  align-content: start;
+}
+.login-send {
+  width: 100%;
+  justify-content: center;
+  margin-top: calc(var(--px) * 3);
+}
+.login-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--px) * 8);
+  min-height: calc(var(--px) * 26);
+}
+.login-gate .ol-status {
+  flex: 1;
+  min-width: 0;
+}
+.login-gate.shut {
+  animation: login-no 0.28s steps(6);
+}
+@keyframes login-no {
+  20%,
+  60% {
+    translate: calc(var(--px) * -4) 0;
+  }
+  40%,
+  80% {
+    translate: calc(var(--px) * 4) 0;
+  }
+}
+.calm .login-gate.shut {
+  animation: none;
+}
+@media (max-width: 1150px), (max-height: 720px) {
+  #ui .login {
+    gap: calc(var(--px) * 6);
+    padding: calc(var(--px) * 6);
+  }
+  .login-title {
+    font-size: calc(var(--px) * 43);
+  }
+  .login-sub {
+    display: none;
+  }
+  .login-gate.dw-panel {
+    gap: calc(var(--px) * 5);
+  }
+  .login-form {
+    gap: calc(var(--px) * 4);
+  }
+}
+@media (max-height: 690px) {
+  .login-gate.register .login-hint {
+    display: none;
+  }
+}

@@ -1,0 +1,14 @@
+.settings > .dw-body {
+  grid-template-columns: 1fr 1fr;
+  gap: calc(var(--px) * 18);
+}
+.settings-part {
+  display: grid;
+  gap: calc(var(--px) * 7);
+  align-content: start;
+  min-width: 0;
+}
+.settings-part > h3 {
+  font: 500 calc(var(--px) * 16.5) / 1 var(--font-label);
+  color: var(--gold);
+}

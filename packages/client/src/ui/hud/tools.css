@@ -1,0 +1,49 @@
+/* the small things, at the very bottom of the rail */
+.hud-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(var(--px) * 24);
+  padding: calc(var(--px) * 2) calc(var(--px) * 4);
+  background: #0c1226;
+  box-shadow: 0 calc(var(--px) * -1) 0 var(--ink);
+}
+.hud-tools .dw-btn {
+  width: calc(var(--px) * 18);
+  min-height: calc(var(--px) * 20);
+  padding: 0;
+  --up: none;
+  --hot: none;
+  --down: none;
+  color: var(--muted);
+}
+.hud-tools .dw-btn:not(:disabled):hover {
+  color: var(--gold);
+}
+.hud-tools .dw-btn[aria-pressed='true'] {
+  color: var(--bad);
+}
+.hud-tools .dw-btn.primary {
+  color: var(--gold);
+}
+.hud-wire {
+  display: flex;
+  padding-inline: calc(var(--px) * 2);
+}
+.hud-wire[hidden] {
+  display: none;
+}
+.hud-wire > span:not(.dw-icon) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.hud-wire.connected {
+  color: var(--good);
+}
+.hud-wire.connecting {
+  color: var(--gold);
+}
+.hud-wire.disconnected {
+  color: var(--bad);
+}

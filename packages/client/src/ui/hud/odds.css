@@ -1,0 +1,117 @@
+.hud-odds {
+  --odds: var(--gold);
+  display: grid;
+  gap: calc(var(--px) * 4);
+  margin-top: calc(var(--px) * 4);
+}
+.hud-odds.good,
+.hud-odds-chip.good {
+  --odds: #9ae95f;
+}
+.hud-odds.fair,
+.hud-odds-chip.fair {
+  --odds: var(--gold);
+}
+.hud-odds.bad,
+.hud-odds-chip.bad {
+  --odds: #ff9270;
+}
+.hud-odds > p {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 6);
+}
+.hud-odds strong {
+  font: 700 calc(var(--px) * 27.5) / 0.8 var(--font-label);
+  color: var(--odds);
+}
+.hud-odds em {
+  font-style: normal;
+  color: var(--text);
+}
+.hud-odds-meter {
+  position: relative;
+  height: calc(var(--px) * 4);
+  background: var(--night-light);
+}
+.hud-odds-meter::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--odds);
+  transform-origin: left;
+  scale: var(--chance) 1;
+  animation: hud-odds-fill 260ms steps(8);
+}
+/* the middle: from here on it is more likely than not */
+.hud-odds-meter::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(var(--px) * -1);
+  bottom: calc(var(--px) * -1);
+  width: var(--px);
+  background: var(--text);
+}
+@keyframes hud-odds-fill {
+  from {
+    scale: 0 1;
+  }
+}
+.hud-odds-extra {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  color: var(--gold);
+}
+/* a small sign that points at the dice, with the chance once more as a bar */
+.hud-odds-chip {
+  --over: 5;
+  display: flex;
+  align-items: baseline;
+  gap: var(--px);
+  padding: calc(var(--px) * 1) calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 4);
+  font: 500 calc(var(--px) * 13.75) / 0.95 var(--font-label);
+  color: var(--odds);
+  background: var(--night);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 var(--px) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    inset 0 var(--px) 0 var(--line);
+}
+.hud-odds-chip > i {
+  font: 400 calc(var(--px) * 13.5) / 0.95 var(--font-text);
+  opacity: 0.75;
+}
+.hud-odds-chip::before {
+  content: '';
+  position: absolute;
+  inset: auto calc(var(--px) * 3) calc(var(--px) * 2);
+  height: calc(var(--px) * 2);
+  background: linear-gradient(to right, var(--odds) calc(var(--chance) * 100%), var(--line) 0);
+}
+.hud-odds-chip::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--px) * 2.5);
+  top: 100%;
+  width: calc(var(--px) * 5);
+  height: calc(var(--px) * 3);
+  background: var(--ink);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 34%,
+    80% 34%,
+    80% 67%,
+    60% 67%,
+    60% 100%,
+    40% 100%,
+    40% 67%,
+    20% 67%,
+    20% 34%,
+    0 34%
+  );
+}

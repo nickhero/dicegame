@@ -1,0 +1,145 @@
+/* one rail beside the board, and nothing on it that is not about the board */
+.hud {
+  overflow: hidden;
+}
+.hud-rail {
+  position: absolute;
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: var(--rail, calc(var(--px) * 184));
+  display: flex;
+  flex-direction: column;
+  background: var(--night);
+  box-shadow:
+    var(--px) 0 0 var(--line),
+    calc(var(--px) * 2) 0 0 var(--ink);
+}
+.hud-top {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--px) * 5) calc(var(--px) * 6) 0 calc(var(--rail, 0px) + var(--px) * 8);
+  display: grid;
+  justify-items: center;
+  align-items: start;
+}
+.hud-now {
+  position: relative;
+  z-index: 2;
+  flex: none;
+}
+/* lies over the end of the log while the pointer is on a land */
+.hud-about {
+  position: absolute;
+  inset: auto 0 100% 0;
+}
+.hud-about > .hud-land {
+  width: auto;
+  max-width: none;
+  padding: calc(var(--px) * 6) calc(var(--px) * 8);
+  box-shadow: 0 calc(var(--px) * -1) 0 var(--night-light);
+  animation: none;
+}
+/* no room for both: a cut line of the log would only be in the way */
+.hud.covered .hud-chronicle {
+  visibility: hidden;
+}
+
+.hud-proposal-body {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 12);
+}
+.hud-proposal-body b {
+  font-weight: 400;
+  color: var(--gold);
+}
+.hud-lost {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--px) * 6);
+  text-align: center;
+}
+
+.hud-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* small windows */
+.hud.narrow .hud-roster {
+  --cells: calc(var(--px) * 30) calc(var(--px) * 22);
+}
+.hud.narrow :is(.hud-heads > :last-child, .hud-stat.realm, .hud-kind, .hud-turn-crest) {
+  display: none;
+}
+.hud.narrow .hud-seed {
+  display: none;
+}
+.hud.narrow .hud-end {
+  padding-inline: calc(var(--px) * 8);
+}
+/* a low window: the rulers and the way on come first */
+.hud.scant .hud-land-power span > span {
+  display: none;
+}
+.hud:is(.low, .bare) .hud-land {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.hud:is(.low, .bare) .hud-odds {
+  margin: 0;
+}
+.hud:is(.low, .bare) :is(.hud-odds em, .hud-odds-meter, .hud-odds-extra) {
+  display: none;
+}
+.hud:is(.low, .bare) .hud-land-power {
+  grid-column: 1 / -1;
+}
+.hud.low .hud-turn {
+  height: calc(var(--px) * 32);
+  padding-block: calc(var(--px) * 4);
+}
+.hud.low .hud-turn-crest,
+.hud.low .hud-turn-sub,
+.hud.low .hud-actions-gain,
+.hud-end-gain,
+.hud.low .hud-whispers {
+  display: none;
+}
+.hud.low .hud-end-gain {
+  display: inline;
+}
+.hud.low .hud-heads {
+  height: calc(var(--px) * 15);
+}
+.hud.low .hud-row {
+  height: calc(var(--px) * 18);
+}
+.hud.low .hud-chronicle {
+  min-height: calc(var(--px) * 21);
+  padding-block: calc(var(--px) * 3);
+}
+.hud.low .hud-status {
+  min-height: calc(var(--px) * 36);
+  padding-block: calc(var(--px) * 4);
+}
+.hud.low .hud-end.dw-btn {
+  min-height: calc(var(--px) * 30);
+}
+.hud-nothing {
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+.hud-nothing > .dw-panel {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--px) * 10);
+  max-width: calc(var(--px) * 280);
+}

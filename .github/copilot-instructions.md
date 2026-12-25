@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-DiceWars is a browser-based 2D pixel art strategy game inspired by DiceWars/KDice. Built with **Phaser 3 + TypeScript + Vite**, tested with **Vitest**. Features a **server-authoritative multiplayer backend** with Hono + Socket.IO.
+DiceWars is a browser-based 2D pixel art strategy game inspired by DiceWars/KDice. Built with **three.js + TypeScript + Vite**, tested with **Vitest**. Features a **server-authoritative multiplayer backend** with Hono + Socket.IO.
 
 ## Architecture — CRITICAL
 
@@ -10,30 +10,30 @@ This is a **monorepo** (npm workspaces) with three packages. Each has its own `c
 
 - [`packages/shared/.github/copilot-instructions.md`](../packages/shared/.github/copilot-instructions.md) — Zero-dependency rules, testing patterns
 - [`packages/server/.github/copilot-instructions.md`](../packages/server/.github/copilot-instructions.md) — Server architecture, DB, WebSocket events
-- [`packages/client/.github/copilot-instructions.md`](../packages/client/.github/copilot-instructions.md) — Phaser scenes, rendering, online vs local
+- [`packages/client/.github/copilot-instructions.md`](../packages/client/.github/copilot-instructions.md) — world, interface, sound, online vs local; [`packages/client/DESIGN.md`](../packages/client/DESIGN.md) — design rules and pipeline
 
 ```
 packages/
 ├── shared/    ← @dicewars/shared — Pure TypeScript game logic + utilities.
-│              ZERO browser APIs, ZERO Phaser, ZERO Node.js-specific APIs.
+│              ZERO browser APIs, ZERO three.js, ZERO Node.js-specific APIs.
 │              Authoritative source of all game rules, AI, data structures.
 │
 ├── server/    ← @dicewars/server — Hono backend (REST + Socket.IO).
 │              Server-authoritative game engine. Validates & executes all moves.
 │              SQLite + Drizzle ORM for persistence. Imports from @dicewars/shared.
 │
-└── client/    ← @dicewars/client — Phaser 3 frontend (thin renderer).
+└── client/    ← @dicewars/client — three.js world + DOM interface.
                Sends player intents via WebSocket. Renders state from server.
                Imports types from @dicewars/shared (read-only validation OK).
 ```
 
 ### Package boundaries
 
-1. **`shared`** has ZERO dependencies on `server` or `client`. No browser APIs, no Node.js APIs, no Phaser.
+1. **`shared`** has ZERO dependencies on `server` or `client`. No browser APIs, no Node.js APIs, no three.js.
 2. **`server`** imports from `@dicewars/shared`. Never imports from `client`.
 3. **`client`** imports from `@dicewars/shared`. Never imports from `server`. Never calls game-mutating functions directly — delegates to controllers or sends intents via WebSocket.
 4. All game logic must be unit-testable without a browser or DOM.
-5. Rendering code should be **stateless** — it reads from `GameState` and draws. No game decisions in rendering.
+5. World and interface only show `GameState`. No game decisions there.
 
 ### Client controllers (packages/client/src/controllers/)
 
@@ -43,33 +43,18 @@ packages/
 | `LocalGameController.ts` | Local turn execution, AI loops, dice distribution, undo snapshots, local alliances |
 | `OnlineGameController.ts` | WebSocket listener orchestration, action emission, turn timer, online alliances & chat |
 
-### Client rendering (packages/client/src/rendering/)
+### Client world, interface and sound
 
-| File | Purpose |
-|------|---------|
-| `MapRenderer.ts` | Territory map drawing + alliance indicators |
-| `DiceRenderer.ts` | Pixel art dice generation & stacks |
-| `UIRenderer.ts` | HUD, player panel, buttons |
-| `BattleAnimator.ts` | Battle popup animations |
-| `TerritoryEffects.ts` | Visual effects (arrows, glow, pulse, warnings) |
-| `EventLog.ts` | Scrollable event log panel |
-| `ToastManager.ts` | Toast notification popups |
-| `SoundManager.ts` | Procedural Web Audio sound effects |
-
-### Client scenes (packages/client/src/scenes/)
-
-| File | Purpose |
-|------|---------|
-| `BootScene.ts` | Loading screen |
-| `MenuScene.ts` | Title, start, history, achievements gallery |
-| `LoginScene.ts` | User registration, login, and guest mode for online play |
-| `LobbyScene.ts` | Online game browser + create/join |
-| `SetupScene.ts` | Game configuration UI (local & online) |
-| `WaitingRoomScene.ts` | Pre-game lobby with player slots and room chat |
-| `GameScene.ts` | Main gameplay presentation layer, coordinating with `GameController` |
-| `GameOverScene.ts` | Victory/defeat + stats + achievements |
-| `ReplayScene.ts` | Game replay playback |
-| `HistoryScene.ts` | Match history browser |
+| Folder | Purpose |
+|--------|---------|
+| `app/` | `App` (open screen, settings, session), typed routes, `createLocalMatch` |
+| `ui/kit/` | Panels, buttons, dialogs, icons, crests: the only place that styles them |
+| `ui/screens/` | Menu, setup, login, lobby, waiting room, game, result, replay, history |
+| `ui/hud/` | Roster, turn banner, battle banner, chronicle, tooltips of a match |
+| `world/contract.ts` | `BoardView` and `Audio`: the border between interface, world and sound |
+| `world/core/` | Stage, materials, colour ramps, layout, camera, post effects |
+| `world/flat/`, `terrain/`, `dice/`, `battle/`, `atmosphere/`, `backdrop/` | 2D map (default look), land of the 3D look, dice, fights, sea and weather, scenes behind the menus |
+| `audio/` | Engine, instruments, themes, ambience, one recipe per cue |
 
 ### Client networking (packages/client/src/network/)
 
@@ -85,7 +70,9 @@ packages/
 |-------|------|---------|
 | Runtime | Node.js | 26 (see .nvmrc) |
 | Monorepo | npm workspaces | — |
-| Framework | Phaser 3 | ^3.90 |
+| Graphics | three.js (WebGL 2) | ^0.188 |
+| Interface | DOM + CSS, own kit | — |
+| Sound | Web Audio, synthesised | — |
 | Backend | Hono + Socket.IO | — |
 | Database | SQLite + Drizzle ORM | better-sqlite3 |
 | Language | TypeScript | ^5.x |
@@ -176,26 +163,23 @@ Online multiplayer enforces several rules compared to local play:
 
 ## Testing
 
-Tests live in each package's `tests/` directory. All game logic tests run against pure TypeScript — no DOM, no Phaser.
+Tests live in each package's `tests/` directory. All game logic tests run against pure TypeScript — no DOM, no three.js.
 
 - **Shared**: 486+ tests in `packages/shared/tests/` — `npm run test`
 - **Server**: 319+ tests (unit + E2E) in `packages/server/tests/` — `npm run test:server`
-- **Client**: 33+ tests in `packages/client/tests/` — `npm run test:client`
-- **All**: `npm run test:all` (838+ total)
+- **Client**: 750+ tests in `packages/client/tests/` — `npm run test:client`
+- **All**: `npm run test:all` (1,540+ total)
 
-When modifying game logic, always run `npm run test` to verify. When modifying rendering or controllers, run `npm run typecheck` and `npm run test:client` at minimum.
+When modifying game logic, always run `npm run test` to verify. When modifying the client, run `npm run typecheck` and `npm run test:client` at minimum.
 
 ## Graphics
 
-All visuals are programmatic — no external image assets. Dice textures are generated via Canvas API at boot time. Territories are drawn with Phaser Graphics. This means:
-- No asset files to manage
-- Rendering changes = code changes
-- Pixel art style via `pixelArt: true` in Phaser config
+All visuals and sounds are programmatic — no image or audio files. A board has two looks, a 2D map (default) and a 3D world; both are drawn small with 8-step colour ramps and scaled by whole numbers, so they read as pixel art. Read [`packages/client/DESIGN.md`](../packages/client/DESIGN.md) before changing anything visible.
 
 ## When Making Changes
 
 1. **Game rules change?** → Modify `packages/shared/`, add/update tests, run `npm run test`
-2. **Visual change?** → Modify `packages/client/src/rendering/`, run `npm run typecheck`, verify in browser
+2. **Visual change?** → Modify `packages/client/src/world/` or `src/ui/`, run `npm run typecheck` and `npm run test:client`, verify in the browser (`/?dev=world`, `/?dev=screen&screen=…`, `/?dev=kit`)
 3. **Controller / client flow change?** → Modify `packages/client/src/controllers/`, run `npm run test:client`
 4. **New feature?** → Start with game logic in `shared` (testable), then wire up server + client
 5. **Adding constants?** → Put in `packages/shared/src/game/constants.ts`

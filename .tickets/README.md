@@ -27,6 +27,7 @@ What needs to be done.
 
 ## Completed Phases
 
+- **web-client-atmosphere**: Phaser replaced by a three.js pixel-art world, a DOM interface and synthesised music and sound, on the unchanged backend and controllers. Rules in [packages/client/DESIGN.md](../packages/client/DESIGN.md)
 - **gameplay-fixes**: Fix alliance proposal availability in offline/online turns, UI button hitbox/badges, and Shield (+3 defense) power-up visual and networking parity.
 - **gamescene-unification**: Unified GameScene architecture, eliminated offline/online dual-branching, hooked up LocalGameController with LocalAITurnRunner, extracted dialogs and chat.
 - **v2.1-rework**: Local parity restoration, online alliances, account registration/login auth, stats/history sync, islands map shape, in-game chat, GameScene controller architecture refactor, and client test suite

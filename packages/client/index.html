@@ -4,13 +4,47 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DiceWars</title>
+  <meta name="description" content="Roll for the realm: a turn-based strategy game of dice, lands and rivals, alone or online with friends." />
+  <meta name="theme-color" content="#0b0d1c" />
+  <!-- a pixel die, written out row by row -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -.5 16 16' shape-rendering='crispEdges'><path stroke='%231a0b14' d='M5 0h2M9 0h2M3 1h2M11 1h2M1 2h2M13 2h2M0 3h1M15 3h1M0 4h1M15 4h1M0 5h1M15 5h1M0 6h1M15 6h1M0 7h1M15 7h1M0 8h1M15 8h1M0 9h1M15 9h1M0 10h1M15 10h1M0 11h1M15 11h1M0 12h1M15 12h1M1 13h2M13 13h2M3 14h2M11 14h2M5 15h2M9 15h2'/><path stroke='%23ff9d86' d='M7 0h2M5 1h2M9 1h2M3 2h2M11 2h2M1 3h2M13 3h2M2 4h2M12 4h2M4 5h1M11 5h1M5 6h2M9 6h2M7 7h2'/><path stroke='%23fff3dc' d='M7 1h2M4 3h1M7 3h2M11 3h1M2 6h1M2 7h1M6 9h1M11 9h1M2 10h1M11 10h1M2 11h1M6 13h1'/><path stroke='%23e35a55' d='M5 2h6M3 3h1M5 3h2M9 3h2M12 3h1M4 4h8M5 5h6M7 6h2'/><path stroke='%23cf3f45' d='M1 4h1M1 5h3M1 6h1M4 6h1M1 7h1M5 7h2M1 8h1M7 8h1M1 9h1M7 9h1M1 10h1M7 10h1M1 11h1M7 11h1M1 12h2M7 12h1M3 13h2M7 13h1M5 14h3M7 15h1'/><path stroke='%23b52d38' d='M14 4h1M12 5h3M3 6h1M11 6h1M14 6h1M3 7h2M9 7h2M14 7h1M2 8h5M8 8h1M14 8h1M2 9h4M8 9h1M14 9h1M3 10h4M8 10h1M14 10h1M3 11h4M8 11h1M14 11h1M3 12h4M8 12h1M13 12h2M5 13h1M8 13h1M11 13h2M8 14h3M8 15h1'/><path stroke='%239b2230' d='M12 6h2M11 7h3M9 8h5M9 9h2M12 9h2M9 10h2M12 10h2M9 11h5M9 12h4M9 13h2'/></svg>" />
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { background: #1a1a2e; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    html, body { height: 100%; overflow: hidden; background: #0b0d1c; }
+    #world { position: fixed; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; touch-action: none; }
+    #ui { position: fixed; inset: 0; pointer-events: none; }
+    /* shown until the first screen stands: a die that rolls, moved only by transforms so it goes on while the scripts work */
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; background: #0b0d1c; color: #e8dcc0; font: 18px/1.5 Georgia, serif; text-align: center; transition: opacity 400ms, visibility 400ms; }
+    #loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    #loading div { width: 72px; height: 72px; overflow: hidden; animation: hop 640ms infinite; }
+    #loading svg { display: block; width: 288px; height: 72px; animation: roll 640ms steps(4) infinite; }
+    #loading i { width: 64px; height: 8px; margin-top: 4px; background: #05060d; animation: shade 640ms infinite; }
+    #loading p { max-width: 30em; padding: 24px 24px 0; }
+    #loading p:empty { display: none; }
+    #loading.stopped * { animation: none; }
+    @keyframes roll { to { transform: translateX(-100%); } }
+    @keyframes hop { 0%, 100% { transform: none; animation-timing-function: cubic-bezier(.2, .7, .5, 1); } 50% { transform: translateY(-28px); animation-timing-function: cubic-bezier(.5, 0, .8, .3); } }
+    @keyframes shade { 50% { transform: scaleX(.6); } }
+    @media (prefers-reduced-motion: reduce) { #loading * { animation: none; } }
   </style>
 </head>
 <body>
-  <div id="game-container"></div>
+  <canvas id="world"></canvas>
+  <div id="ui"></div>
+  <div id="loading" role="status" aria-label="DiceWars is loading">
+    <div><svg viewBox="0 -.5 72 18" shape-rendering="crispEdges" aria-hidden="true">
+      <path stroke="#1a0b14" d="M6 0h3M11 0h1M4 1h2M12 1h1M2 2h2M13 2h2M1 3h1M15 3h1M0 4h1M16 4h1M0 5h1M17 5h1M0 6h1M17 6h1M0 7h1M17 7h1M0 8h1M17 8h1M0 9h1M17 9h1M0 10h1M17 10h1M0 11h1M17 11h1M0 12h1M17 12h1M1 13h1M17 13h1M2 14h1M16 14h1M3 15h2M14 15h2M5 16h1M12 16h2M6 17h1M9 17h3M25 0h2M29 0h1M23 1h2M30 1h1M22 2h1M31 2h1M20 3h2M32 3h1M19 4h1M33 4h1M18 5h1M33 5h1M18 6h1M34 6h1M18 7h1M35 7h1M18 8h1M35 8h1M18 9h1M35 9h1M18 10h1M35 10h1M19 11h1M35 11h1M20 12h1M35 12h1M20 13h1M34 13h1M21 14h1M32 14h2M22 15h1M31 15h1M23 16h1M29 16h2M24 17h1M27 17h2M45 0h2M43 1h2M47 1h1M42 2h1M48 2h1M40 3h2M49 3h1M39 4h1M49 4h1M38 5h1M50 5h1M37 6h1M51 6h1M36 7h1M51 7h1M36 8h1M52 8h1M37 9h1M53 9h1M38 10h1M53 10h1M38 11h1M52 11h1M39 12h1M51 12h1M40 13h1M50 13h1M40 14h1M48 14h2M41 15h1M47 15h1M42 16h1M45 16h2M43 17h2M62 0h2M65 0h1M61 1h1M65 1h1M59 2h2M66 2h1M58 3h1M67 3h1M57 4h1M68 4h1M55 5h2M68 5h1M54 6h1M69 6h1M54 7h1M70 7h1M54 8h1M70 8h1M55 9h1M71 9h1M55 10h1M71 10h1M56 11h1M71 11h1M57 12h1M69 12h2M57 13h1M68 13h1M58 14h1M67 14h1M59 15h1M65 15h2M60 16h1M64 16h1M60 17h1M62 17h2"/>
+      <path stroke="#ff9d86" d="M9 0h2M6 1h3M11 1h1M4 2h2M12 2h1M2 3h2M13 3h2M2 4h2M14 4h2M3 5h2M14 5h2M5 6h1M11 6h3M6 7h1M9 7h2M7 8h2M62 1h2M63 2h1M59 3h1M61 4h1M55 6h1M58 6h1M55 7h1M55 8h1"/>
+      <path stroke="#e35a55" d="M9 1h2M6 2h3M10 2h2M4 3h9M5 4h3M10 4h2M5 5h9M6 6h2M9 6h2M7 7h2M27 0h2M25 1h5M23 2h4M29 2h2M22 3h10M20 4h13M20 5h2M24 5h2M28 5h5M21 6h5M28 6h2M32 6h2M21 7h13M22 8h11M23 9h2M27 9h4M24 10h5M25 11h3M45 1h2M43 2h5M42 3h3M46 3h3M40 4h5M47 4h2M39 5h11M38 6h13M38 7h2M42 7h2M46 7h5M38 8h6M46 8h2M50 8h2M39 9h9M50 9h3M40 10h11M41 11h3M45 11h5M41 12h2M45 12h3M42 13h5M43 14h3M43 15h1M61 2h1M60 3h3M58 4h3M58 5h2M56 6h2M56 7h1"/>
+      <path stroke="#fff3dc" d="M9 2h1M4 4h1M8 4h2M12 4h2M2 6h1M8 6h1M2 7h1M6 10h1M2 11h1M12 11h1M6 14h1M6 15h1M27 2h2M22 5h2M26 5h2M26 6h2M30 6h2M20 7h1M25 9h2M24 12h1M30 12h1M24 15h1M45 3h1M45 4h2M40 7h2M44 7h2M44 8h2M48 8h2M48 9h2M44 11h1M43 12h2M42 14h1M42 15h1M62 2h1M65 2h1M57 5h1M63 5h1M63 6h2M58 9h2M62 9h2M62 10h2M66 10h2M66 11h2M62 13h1M61 14h2"/>
+      <path stroke="#cf3f45" d="M1 4h1M1 5h2M1 6h1M3 6h2M1 7h1M5 7h1M1 8h1M6 8h1M1 9h1M7 9h1M1 10h1M7 10h1M1 11h1M7 11h1M1 12h1M7 12h1M2 13h1M7 13h1M3 14h2M7 14h1M5 15h1M7 15h1M6 16h2M7 17h1M19 5h1M19 6h2M19 7h1M19 8h1M19 9h1M22 9h1M19 10h1M23 10h1M24 11h1M25 12h1M21 13h1M25 13h1M22 14h1M25 14h1M23 15h1M25 15h1M24 16h2M25 17h1M64 0h1M64 1h1M64 2h1M63 3h2M62 4h4M67 4h1M60 5h2M65 5h2M59 6h2M66 6h1M57 7h3M66 7h2M69 7h1M56 8h2M67 8h2M56 9h1M68 9h3M56 10h2M68 10h3M57 11h2M69 11h2M58 12h1M67 12h2M58 13h2M66 13h2M59 14h2M64 14h3M60 15h2M63 15h2M61 16h3M61 17h1"/>
+      <path stroke="#b52d38" d="M16 5h1M14 6h3M3 7h2M11 7h3M16 7h1M2 8h4M9 8h2M16 8h1M2 9h5M8 9h1M16 9h1M2 10h4M8 10h1M16 10h1M3 11h4M8 11h1M16 11h1M2 12h5M8 12h1M16 12h1M3 13h4M8 13h1M16 13h1M5 14h1M8 14h1M14 14h2M8 15h1M11 15h3M8 16h4M8 17h1M34 7h1M20 8h2M33 8h2M20 9h2M31 9h1M34 9h1M20 10h3M29 10h1M34 10h1M20 11h4M28 11h1M34 11h1M21 12h3M26 12h1M34 12h1M22 13h3M26 13h1M33 13h1M23 14h2M26 14h1M31 14h1M26 15h1M30 15h1M26 16h1M28 16h1M26 17h1M37 7h1M37 8h1M51 10h2M40 11h1M48 12h1M49 13h1M41 14h1M44 15h1M46 15h1M43 16h2M65 3h2M66 4h1M62 5h1M64 5h1M67 5h1M61 6h2M65 6h1M67 6h2M60 7h6M68 7h1M58 8h9M69 8h1M57 9h1M60 9h2M64 9h4M58 10h4M64 10h2M59 11h7M68 11h1M59 12h8M60 13h2M63 13h3M63 14h1M62 15h1"/>
+      <path stroke="#9b2230" d="M14 7h2M11 8h5M9 9h7M9 10h7M9 11h3M13 11h3M9 12h7M9 13h7M9 14h5M9 15h2M32 9h2M30 10h4M29 11h5M27 12h3M31 12h3M27 13h6M27 14h4M27 15h3M27 16h1M38 9h1M39 10h1M39 11h1M50 11h2M40 12h1M49 12h2M41 13h1M47 13h2M46 14h2M45 15h1"/>
+    </svg></div>
+    <i></i>
+    <p></p>
+  </div>
+  <noscript><style>#loading { display: none; }</style><p style="color: #e8dcc0; padding: 2em;">DiceWars needs JavaScript.</p></noscript>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
