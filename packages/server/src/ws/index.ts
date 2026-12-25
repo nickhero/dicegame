@@ -103,7 +103,7 @@ function setupGameNamespace(io: TypedServer, db: AppDatabase) {
     setupWaitingRoomHandlers(socket, game, gameEngine, db, aiTurnRunner);
     setupGameActionHandlers(socket, game, gameEngine, db, aiTurnRunner, turnTimer);
     setupSpectatorHandlers(socket, game, gameEngine, db);
-    setupDisconnectHandler(socket, game, gameEngine, aiTurnRunner);
+    setupDisconnectHandler(socket, game, gameEngine, db, aiTurnRunner);
     setupReconnectHandler(socket, game, gameEngine);
 
     socket.on('disconnect', (reason) => {
