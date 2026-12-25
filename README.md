@@ -80,7 +80,7 @@ Built as a monorepo with a **server-authoritative multiplayer backend** — Phas
 
 ### Prerequisites
 
-- [Node.js 24+](https://nodejs.org/) (use `nvm use` if you have [nvm](https://github.com/nvm-sh/nvm))
+- [Node.js 26+](https://nodejs.org/) (use `nvm use` if you have [nvm](https://github.com/nvm-sh/nvm))
 
 ### Install & Run
 
