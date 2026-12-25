@@ -52,7 +52,7 @@ export function dialog(o: DialogOptions): Dialog {
   const before = document.activeElement as HTMLElement | null,
     fixed = o.dismissable === false;
   const box = panel(
-    { kind: 'wood', class: `dw-window ${o.wide ? 'wide' : ''} ${o.class ?? ''}` },
+    { kind: 'large', class: `dw-window ${o.wide ? 'wide' : ''} ${o.class ?? ''}` },
     h(
       'header',
       {},

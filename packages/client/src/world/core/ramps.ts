@@ -46,14 +46,14 @@ export type RampName = keyof typeof RAMPS;
 
 /** Player ramps, in the order of PLAYER_COLORS in @dicewars/shared: blue, red, green, yellow, purple, cyan, orange, violet. */
 export const PLAYER_RAMPS: readonly (readonly string[])[] = [
-  ['#11183f', '#1a2a66', '#244492', '#3366bd', '#4a90d9', '#76b6ec', '#aedaf6', '#e6f8ff'],
-  ['#2d0f2e', '#551635', '#85203a', '#b5313f', '#d94a4a', '#ee7a63', '#f9b08a', '#ffe3c0'],
-  ['#0d2436', '#124039', '#1a6040', '#2b8a45', '#4ac84a', '#83de5e', '#bdef84', '#edfdbf'],
-  ['#36202d', '#5f3a2c', '#8f622b', '#bd922f', '#dcc13d', '#efdc62', '#faf096', '#fffcd2'],
-  ['#2a1147', '#4c1b6c', '#7a2a94', '#a83bb8', '#d94ad9', '#ec7de6', '#f8b2ee', '#ffe4f8'],
-  ['#0d2142', '#114160', '#17687f', '#269a9f', '#4ad9d0', '#83ecdb', '#b9f8e4', '#ebfff4'],
-  ['#331a2b', '#5f2b2d', '#92452d', '#bf6830', '#e08f3e', '#f1b55c', '#fbd98b', '#fff4c8'],
-  ['#190f42', '#2c1a6b', '#472896', '#693abd', '#8f55dc', '#b184ee', '#d2b5f8', '#f1e4ff'],
+  ['#101a44', '#1b3873', '#2450a8', '#3168c9', '#3f7fe0', '#6aa5f5', '#a5ccff', '#e4f2ff'],
+  ['#2d0f2e', '#651d33', '#96283a', '#bc3a3e', '#dd4b43', '#f0745c', '#ffab8c', '#ffe5d2'],
+  ['#0d2436', '#1d4d3d', '#2a6f4a', '#3c8b4c', '#4ea84f', '#7cc765', '#b4e48c', '#eaf9cb'],
+  ['#36202d', '#6b4026', '#a8691f', '#cc8c26', '#e9ae30', '#f7cb58', '#ffe695', '#fff8d8'],
+  ['#250f42', '#4c205f', '#743180', '#983fa2', '#bb54c1', '#d580da', '#ebb3ee', '#fae7ff'],
+  ['#0d2142', '#17505f', '#1d7685', '#28979e', '#33b7b4', '#63d4c9', '#a4eddd', '#e6fdf4'],
+  ['#2f1729', '#58262c', '#87392a', '#b14f2a', '#d86c30', '#ee9350', '#fcc288', '#ffecd0'],
+  ['#150f42', '#251d6e', '#37309b', '#4f45c2', '#6f61e4', '#978cf4', '#c1bafc', '#e9e6ff'],
 ];
 
 const NAMES = Object.keys(RAMPS) as RampName[];

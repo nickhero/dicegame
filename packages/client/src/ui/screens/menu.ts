@@ -14,7 +14,7 @@ export const menuScreen: ScreenFactory<'menu'> = (app) => {
   const logo = new Logo(() => app.settings.get().calm),
     honours = getAchievementStatus(),
     battles = loadHistory().length;
-  const way = (label: string, o: ButtonOptions) => button(label, { kind: 'plank', ...o });
+  const way = (label: string, o: ButtonOptions) => button(label, { kind: 'way', ...o });
   const count = (b: HTMLElement, n: string | number) => {
     if (n) b.append(h('small', {}, n));
     return b;

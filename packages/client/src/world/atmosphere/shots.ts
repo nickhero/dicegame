@@ -1,18 +1,26 @@
 import type { Inset, Shot } from '../core/camera';
 import type { WorldLayout } from '../core/layout';
+import { PITCH, YAW } from '../core/view';
 
 /** Framing as plain arithmetic: which picture shows what. Angles in radians, lengths in units. */
 
-/** Turned only a little, so the long side of the map lies along the window and the land fills it. */
-export const YAW = 0.3;
-export const PITCH = 0.72;
 /** A narrow window may look from higher above: that fills its height and hides less behind the towers. */
-const MAX_PITCH = 0.9;
-/** Top of trees and roofs above the water, and of a full tower above its ground. */
-const LAND_TOP = 1.4;
-const TOWER = 3.1;
+const MAX_PITCH = 1.1;
+/** Top of the trees above the water, and of a full tower above its ground. */
+const LAND_TOP = 0.7;
+const TOWER = 1.7;
 /** Nearer than this a single territory no longer fits. */
 export const MIN_HEIGHT = 6;
+
+/** How a board is looked at. */
+export interface Lens {
+  yaw: number;
+  pitch: number;
+  /** Things stand up from the ground and need room above it. */
+  relief: boolean;
+}
+export const TILTED: Lens = { yaw: YAW, pitch: PITCH, relief: true };
+export const FROM_ABOVE: Lens = { yaw: 0, pitch: Math.PI / 2, relief: false };
 
 export interface Point {
   x: number;
@@ -25,7 +33,7 @@ export type GroundHeight = (x: number, z: number) => number;
 export const FLAT: GroundHeight = () => 0.3;
 
 /** The outline of the land and the towers on it: everything a picture of the board has to contain. */
-export function boardPoints(layout: WorldLayout, heightAt: GroundHeight = FLAT): Point[] {
+export function boardPoints(layout: WorldLayout, heightAt: GroundHeight = FLAT, relief = true): Point[] {
   const { cols, rows, width, depth, ids, coast } = layout,
     out: Point[] = [];
   for (let j = 0; j < rows; j += 2)
@@ -34,8 +42,10 @@ export function boardPoints(layout: WorldLayout, heightAt: GroundHeight = FLAT):
       if (ids[k] < 0 || coast[k] > 0.3) continue;
       const x = ((i + 0.5) / cols) * width - width / 2,
         z = ((j + 0.5) / rows) * depth - depth / 2;
-      out.push({ x, y: 0, z }, { x, y: LAND_TOP, z });
+      out.push({ x, y: 0, z });
+      if (relief) out.push({ x, y: LAND_TOP, z });
     }
+  if (!relief) return out;
   for (const s of layout.seats) {
     const y = heightAt(s.x, s.z) + TOWER;
     out.push({ x: s.x - 0.75, y, z: s.z }, { x: s.x + 0.75, y, z: s.z });
@@ -91,6 +101,7 @@ export function fitBoard(
   pitch = PITCH,
   margin = 1.04,
 ): FullShot {
+  if (pitch > MAX_PITCH) return fitPoints(points, yaw, pitch, inset, aspect, margin);
   let best = fitPoints(points, yaw, pitch, inset, aspect, margin);
   for (let p = pitch + 0.03; p <= pitch + MAX_PITCH - PITCH; p += 0.03) {
     const next = fitPoints(points, yaw, p, inset, aspect, margin);
@@ -98,39 +109,6 @@ export function fitBoard(
     best = next;
   }
   return best;
-}
-
-/** Close to a fight: both towers, the front between them and some air for flying dice. */
-export function battleShot(
-  layout: WorldLayout,
-  from: number,
-  to: number,
-  inset: Inset,
-  aspect: number,
-  heightAt: GroundHeight = FLAT,
-): FullShot {
-  const a = layout.seats[from],
-    b = layout.seats[to],
-    f = layout.front(from, to),
-    pts: Point[] = [];
-  for (const p of [a, b, f])
-    for (const [dx, dz] of [
-      [-1, 0],
-      [1, 0],
-      [0, -1],
-      [0, 1],
-    ]) {
-      const y = heightAt(p.x, p.z);
-      pts.push(
-        { x: p.x + dx, y, z: p.z + dz },
-        { x: p.x + dx * 0.8, y: y + (p === f ? 1.3 : TOWER), z: p.z + dz * 0.8 },
-      );
-    }
-  // turn a little so that the two stand side by side
-  const axis = Math.atan2(-(b.z - a.z), b.x - a.x),
-    side = Math.atan(Math.tan(axis - YAW));
-  const shot = fitPoints(pts, YAW + Math.max(-0.24, Math.min(0.24, side * 0.35)), 0.62, inset, aspect, 1.12);
-  return { ...shot, height: Math.max(shot.height, 7.5) };
 }
 
 /** Ground point (y = 0) under a point of the picture (0..1 from the left and from the top). */
@@ -155,6 +133,11 @@ export interface PlayerView {
   z: number;
   zoom: number;
 }
+
+/** During a match every field is shown four times as large as on the whole map, unless fewer than `FEW` lands would be left in the picture. */
+const NEAR = 2,
+  FEW = 7;
+export const nearZoom = (lands: number): number => Math.max(1, Math.min(NEAR, Math.sqrt(lands / FEW)));
 
 export const maxZoom = (home: FullShot): number => Math.max(1, home.height / MIN_HEIGHT);
 
@@ -181,6 +164,51 @@ export function limitView(view: PlayerView, home: FullShot, aspect: number, soft
   const u = hold(dx * c - dz * s, maxU),
     w = hold(dx * s + dz * c, maxW);
   return { x: home.x + u * c + w * s, z: home.z - u * s + w * c, zoom: view.zoom };
+}
+
+/** Half the size of the ground a view shows. */
+export const spanOf = (home: FullShot, zoom: number, inset: Inset, aspect: number): { u: number; w: number } => ({
+  u: (home.height / zoom / 2) * aspect * (1 - inset.left - inset.right),
+  w: (home.height / zoom / 2 / Math.sin(home.pitch)) * (1 - inset.top - inset.bottom),
+});
+type Spot = { x: number; z: number };
+/** The middle of the picture that holds the most of these places, and of all others as many as it can besides: land is seen, not open sea. */
+export function amidst(places: readonly Spot[], others: readonly Spot[], span: { u: number; w: number }): Spot {
+  const all = [...places, ...others],
+    range = (k: 'x' | 'z') => [Math.min(...all.map((p) => p[k])), Math.max(...all.map((p) => p[k]))],
+    [x0, x1] = range('x'),
+    [z0, z1] = range('z');
+  let best = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 },
+    most = -1;
+  for (let x = x0; x <= x1; x += 0.5)
+    for (let z = z0; z <= z1; z += 0.5) {
+      let worth = 0;
+      const count = (list: readonly Spot[], each: number) => {
+        for (const p of list) {
+          const u = Math.abs(p.x - x) / span.u,
+            w = Math.abs(p.z - z) / span.w;
+          // the nearer to the middle, the better
+          if (u < 0.88 && w < 0.88) worth += each * (1 - 0.1 * (u * u + w * w));
+        }
+      };
+      count(places, 1);
+      count(others, 0.2);
+      if (worth > most) {
+        most = worth;
+        best = { x, z };
+      }
+    }
+  return best;
+}
+/** The shortest way to move a picture until it holds these places, `air` units from its edge. If they do not fit, their middle counts. */
+export function reach(at: Spot, places: readonly Spot[], span: { u: number; w: number }, air: number): Spot {
+  const along = (k: 'x' | 'z', half: number) => {
+    const all = places.map((p) => p[k]),
+      lo = Math.max(...all) + air - half,
+      hi = Math.min(...all) - air + half;
+    return lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, at[k]));
+  };
+  return places.length ? { x: along('x', span.u), z: along('z', span.w) } : at;
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;

@@ -3,7 +3,8 @@ import type { Audio, BoardContext, TerritoryView } from '../contract';
 import { glowMaterial, rampMaterial } from '../core/material';
 import { playerRow } from '../core/ramps';
 import { Sculpt } from '../core/sculpt';
-import { VIEW_YAW, crowdSize } from './slots';
+import { YAW } from '../core/view';
+import { crowdSize } from './slots';
 import { panOf, sparks } from './sparks';
 
 export type RelicType = NonNullable<TerritoryView['powerUp']>;
@@ -120,6 +121,8 @@ export class Relics {
   constructor(
     private readonly ctx: BoardContext,
     private readonly audio: Audio | null,
+    /** On the flat board they are signs at the dice (`Tokens`): only their sparks are left here. */
+    private readonly flat = false,
   ) {
     this.size = crowdSize(ctx.layout.seats);
     const { stage, layout } = ctx,
@@ -183,13 +186,14 @@ export class Relics {
   private findSpot(id: number): THREE.Vector3 {
     const { layout, heightAt } = this.ctx,
       s = layout.seats[id];
+    if (this.flat) return new THREE.Vector3(s.x + 0.4, 0, s.z - 0.4);
     let best = -1e9,
       spot = new THREE.Vector3(s.x + 1.1, 0, s.z);
     for (let i = 0; i < 16; i++)
       for (const r of [1.12 * this.size, 1.3 * this.size]) {
         const a = (i / 16) * Math.PI * 2,
-          x = s.x + Math.sin(a + VIEW_YAW) * r,
-          z = s.z + Math.cos(a + VIEW_YAW) * r,
+          x = s.x + Math.sin(a + YAW) * r,
+          z = s.z + Math.cos(a + YAW) * r,
           front = Math.cos(a),
           aside = Math.abs(Math.sin(a));
         const other = layout.seats.reduce((m, q, k) => (k === id ? m : Math.min(m, Math.hypot(q.x - x, q.z - z))), 3);
@@ -215,7 +219,13 @@ export class Relics {
   }
   /** Where the relic of a territory hovers. */
   spot(id: number): THREE.Vector3 {
-    return this.spots[id].clone().setY(this.spots[id].y + HOVER);
+    return this.spots[id].clone().setY(this.spots[id].y + (this.flat ? 0.3 : HOVER));
+  }
+  /** What lies in a territory, and how far it is there: 0 = just coming or gone, 1 = there. */
+  sign(id: number): { type: RelicType; there: number } | null {
+    const r = this.here.get(id);
+    if (!r) return null;
+    return { type: r.type, there: r.gone < 0 ? Math.min(1, r.age / SPAWN) : 1 - r.gone / LEAVE };
   }
 
   sync(views: readonly TerritoryView[], instant: boolean): void {
@@ -257,6 +267,14 @@ export class Relics {
           continue;
         }
       }
+      if (this.flat) {
+        if (!r.quiet && r.age > SPAWN) {
+          r.quiet = true;
+          sparks(stage, this.spot(id), RELIC_LIGHT[r.type], 20, 3, { size: 3 });
+          this.ctx.field.pulse(id, 0.6);
+        }
+        continue;
+      }
       const k = Math.min(1, r.age / SPAWN),
         c = RELIC_LIGHT[r.type],
         bob = Math.sin(time * 1.9 + id * 2.1) * 0.07,
@@ -265,7 +283,7 @@ export class Relics {
       o.position.set(r.at.x, r.at.y + HOVER + bob + fall + out * 0.7, r.at.z);
       o.rotation.set(
         0,
-        (FLAT.has(r.type) ? VIEW_YAW + Math.sin(time * 1.2 + id) * 0.75 : time * 1.3 + id) + out * out * 14,
+        (FLAT.has(r.type) ? YAW + Math.sin(time * 1.2 + id) * 0.75 : time * 1.3 + id) + out * out * 14,
         0,
       );
       o.scale.setScalar(1.45 * this.size * (1 - out * out) * (k < 1 ? 0.8 : 1));
@@ -313,7 +331,7 @@ export class Relics {
         this.tint.setXYZW(h++, c[0], c[1], c[2], k * (1 - out) * 0.9 + out * 0.8 * (1 - out));
       }
     }
-    if (this.warm > 0 && !this.here.size) {
+    if (this.warm > 0 && !this.here.size && !this.flat) {
       this.warm--;
       o.scale.setScalar(0);
       o.updateMatrix();

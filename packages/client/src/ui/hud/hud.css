@@ -1,56 +1,47 @@
-/* the frame around the board: players on the left, the turn above, what to do below */
+/* one rail beside the board, and nothing on it that is not about the board */
 .hud {
   overflow: hidden;
 }
-.hud-left {
+.hud-rail {
   position: absolute;
-  left: calc(var(--px) * 5);
-  top: calc(var(--px) * 5);
-  bottom: calc(var(--px) * 5);
-  width: calc(var(--px) * 163);
+  z-index: 1;
+  inset: 0 auto 0 0;
+  width: var(--rail, calc(var(--px) * 184));
   display: flex;
   flex-direction: column;
-  gap: calc(var(--px) * 6);
-}
-.hud-left > .hud-roster {
-  flex: none;
-}
-.hud-left > .hud-chronicle {
-  width: calc(var(--px) * 156);
+  background: var(--night);
+  box-shadow:
+    var(--px) 0 0 var(--line),
+    calc(var(--px) * 2) 0 0 var(--ink);
 }
 .hud-top {
   position: absolute;
-  left: 50%;
-  top: 0;
-  translate: -50% 0;
-  width: calc(100% - var(--px) * 366);
+  inset: 0;
+  padding: calc(var(--px) * 5) calc(var(--px) * 6) 0 calc(var(--rail, 0px) + var(--px) * 8);
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
+  align-items: start;
 }
-.hud-top > * {
-  grid-area: 1 / 1;
-  align-self: start;
+.hud-now {
+  position: relative;
+  z-index: 2;
+  flex: none;
 }
-.hud.fighting :is(.hud-turn, .hud-seed) {
-  visibility: hidden;
-}
-.hud > .hud-actions {
-  transition: translate 160ms steps(5);
-}
-.hud.fighting > .hud-actions {
-  translate: 0 calc(100% + var(--px) * 12);
-}
-.hud-seed {
+/* lies over the end of the log while the pointer is on a land */
+.hud-about {
   position: absolute;
-  right: calc(var(--px) * 7);
-  top: calc(var(--px) * 31);
-  font: inherit;
-  line-height: 1;
-  color: var(--text);
-  opacity: 0.55;
-  text-shadow: 0 var(--px) 0 var(--ink);
-  user-select: text;
+  inset: auto 0 100% 0;
+}
+.hud-about > .hud-land {
+  width: auto;
+  max-width: none;
+  padding: calc(var(--px) * 6) calc(var(--px) * 8);
+  box-shadow: 0 calc(var(--px) * -1) 0 var(--night-light);
+  animation: none;
+}
+/* no room for both: a cut line of the log would only be in the way */
+.hud.covered .hud-chronicle {
+  visibility: hidden;
 }
 
 .hud-proposal-body {
@@ -80,63 +71,63 @@
 }
 
 /* small windows */
-.hud.narrow > .hud-status {
-  left: calc(var(--px) * 140);
-  right: calc(var(--actions, 152px) + var(--px) * 12);
-  translate: none;
-  justify-content: center;
-  width: auto;
-  max-width: none;
-  white-space: normal;
-  text-wrap: balance;
-  text-align: center;
+.hud.narrow .hud-roster {
+  --cells: calc(var(--px) * 30) calc(var(--px) * 22);
 }
-.hud.narrow .hud-left {
-  width: calc(var(--px) * 131);
-}
-.hud.narrow .hud-roster,
-.hud.narrow .hud-chronicle {
-  width: calc(var(--px) * 126);
-}
-.hud.narrow .hud-kind,
-.hud.narrow .hud-undo > span:not(.dw-icon) {
+.hud.narrow :is(.hud-heads > :last-child, .hud-stat.realm, .hud-kind, .hud-turn-crest) {
   display: none;
 }
-.hud.narrow .hud-row.current {
-  translate: calc(var(--px) * 4) 0;
-}
-.hud.narrow .hud-stat.realm,
-.hud.narrow .hud-row.you .hud-pacts {
+.hud.narrow .hud-seed {
   display: none;
 }
-.hud.narrow .hud-stats {
-  gap: calc(var(--px) * 3);
+.hud.narrow .hud-end {
+  padding-inline: calc(var(--px) * 8);
 }
-.hud.narrow .hud-who {
-  padding-left: var(--px);
+/* a low window: the rulers and the way on come first */
+.hud.low .hud-land {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
 }
-.hud.narrow .hud-chronicle.open > .hud-log {
-  position: absolute;
-  left: calc(100% + var(--px) * 4);
-  bottom: calc(var(--px) * 24);
-  width: calc(var(--px) * 200);
-  height: calc(var(--px) * 160);
-  min-height: 0;
+.hud.low .hud-odds {
+  margin: 0;
 }
-.hud.narrow .hud-top {
-  left: calc(var(--px) * 136);
-  right: calc(var(--px) * 188);
-  width: auto;
-  translate: none;
+.hud.low :is(.hud-odds em, .hud-odds-meter, .hud-odds-extra) {
+  display: none;
 }
-.hud.narrow .hud-battle {
-  position: fixed;
-  top: calc(var(--px) * 30);
-  left: calc(var(--px) * 136);
-  right: calc(var(--px) * 4);
-  width: auto;
-  margin-inline: auto;
-  max-width: calc(var(--px) * 340);
+.hud.low .hud-land-power {
+  grid-column: 1 / -1;
+}
+.hud.low .hud-turn {
+  height: calc(var(--px) * 32);
+  padding-block: calc(var(--px) * 4);
+}
+.hud.low .hud-turn-crest,
+.hud.low .hud-turn-sub,
+.hud.low .hud-actions-gain,
+.hud-end-gain,
+.hud.low .hud-whispers {
+  display: none;
+}
+.hud.low .hud-end-gain {
+  display: inline;
+}
+.hud.low .hud-heads {
+  height: calc(var(--px) * 15);
+}
+.hud.low .hud-row {
+  height: calc(var(--px) * 18);
+}
+.hud.low .hud-chronicle {
+  min-height: calc(var(--px) * 21);
+  padding-block: calc(var(--px) * 3);
+}
+.hud.low .hud-status {
+  min-height: calc(var(--px) * 36);
+  padding-block: calc(var(--px) * 4);
+}
+.hud.low .hud-end.dw-btn {
+  min-height: calc(var(--px) * 30);
 }
 .hud-nothing {
   display: grid;

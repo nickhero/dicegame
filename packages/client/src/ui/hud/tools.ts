@@ -1,12 +1,14 @@
 import './tools.css';
 import type { SpeedMode } from '@dicewars/shared';
 import type { ConnectionState } from '../../network/SocketClient';
+import type { Look } from '../../world/contract';
 import { button, h, icon, type IconName } from '../kit';
 
 export interface ToolsActions {
   pause(): void;
   speed(): void;
   mute(): void;
+  look(): void;
   help(): void;
   settings(): void;
   restart(): void;
@@ -19,6 +21,7 @@ export interface ToolsState {
   paused: boolean;
   speed: SpeedMode;
   muted: boolean;
+  look: Look;
   /** Null: there is nothing left to surrender. */ canSurrender: boolean | null;
 }
 
@@ -64,6 +67,9 @@ export class Tools {
           tool(s.paused ? 'play' : 'pause', s.paused ? 'Go on (Space)' : 'Pause (Space)', () => this.on.pause(), {
             cls: s.paused ? 'primary' : '',
           }),
+        tool(s.look === 'map' ? 'eye' : 'map', s.look === 'map' ? 'Show the 3D world (V)' : 'Show the 2D map (V)', () =>
+          this.on.look(),
+        ),
         !s.online && tool(speed.icon, `Speed: ${speed.label} (1, 2, 3)`, () => this.on.speed()),
         tool(s.muted ? 'mute' : 'sound', s.muted ? 'Sound on (M)' : 'Sound off (M)', () => this.on.mute(), {
           pressed: s.muted,

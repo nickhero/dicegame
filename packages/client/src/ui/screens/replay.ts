@@ -41,7 +41,7 @@ export const replayScreen: ScreenFactory<'replay'> = (app, { recording, from, ba
         'div',
         { class: 'dw-screen hud-nothing' },
         panel(
-          { kind: 'wood' },
+          { kind: 'large' },
           emptyState(
             'replay',
             'This replay cannot be read. It may come from an older version of the game.',
@@ -66,15 +66,14 @@ export const replayScreen: ScreenFactory<'replay'> = (app, { recording, from, ba
     log = new EventLog(),
     battleBanner = new BattleBanner(),
     turnBanner = new TurnBanner();
-  const top = h('div', { class: 'replay-top dw-pass' }, turnBanner.el, battleBanner.el),
-    left = h('div', { class: 'replay-left dw-pass' }, roster.el),
+  const left = h('div', { class: 'replay-left' }, turnBanner.el, roster.el, battleBanner.el),
     right = h('div', { class: 'replay-right' }, log.el),
     bottom = h('div', { class: 'replay-bottom' });
   const marks = new Marks({
     screenPos: (id) => world.screenPos(id),
     free: () => ({ left: left.offsetWidth, top: 8, right: innerWidth - 8, bottom: bottom.offsetTop - 8 }),
   });
-  const el = h('div', { class: 'dw-screen replay hud' }, marks.el, left, top, right, bottom);
+  const el = h('div', { class: 'dw-screen replay hud' }, marks.el, left, right, bottom);
   let state: GameState = opening,
     hover: number | null = null,
     round = -1,
@@ -116,13 +115,7 @@ export const replayScreen: ScreenFactory<'replay'> = (app, { recording, from, ba
     }
     card();
   };
-  const stage = new ReplayStage(
-    world,
-    () => timeline.at(playback.index + 1),
-    names,
-    battleBanner,
-    (on) => top.classList.toggle('fight', on),
-  );
+  const stage = new ReplayStage(world, () => timeline.at(playback.index + 1), names, battleBanner);
   const playback: Playback = new Playback(timeline.steps, {
     act: (step, speed) => stage.act(step, speed),
     stop: () => stage.stop(),
@@ -159,7 +152,7 @@ export const replayScreen: ScreenFactory<'replay'> = (app, { recording, from, ba
   /** The land fills what the panels leave free. */
   const frame = () => {
     const px = parseFloat(getComputedStyle(el).getPropertyValue('--px')) || 2,
-      { clientWidth: w, clientHeight: height } = el;
+      { clientWidth: w } = el;
     if (!w) return;
     const narrow = w / px < NARROW,
       was = el.classList.contains('narrow');
@@ -171,10 +164,10 @@ export const replayScreen: ScreenFactory<'replay'> = (app, { recording, from, ba
     const foot = bottom.offsetHeight;
     right.style.bottom = `${foot + 6 * px}px`;
     world.setInsets({
-      left: left.offsetWidth + 6 * px,
+      left: left.offsetWidth + 4 * px,
       right: chronicleOpen && !narrow ? right.offsetWidth + 6 * px : 6 * px,
-      top: 40 * px,
-      bottom: foot + 2 * px,
+      top: 4 * px,
+      bottom: foot + 4 * px,
     });
   };
   const watch = new ResizeObserver(frame);

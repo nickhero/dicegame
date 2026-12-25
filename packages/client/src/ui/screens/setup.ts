@@ -89,7 +89,7 @@ export const setupScreen: ScreenFactory<'setup'> = (app, { multiplayer = false }
   shape.el.classList.add('setup-shapes');
   shape.el
     .querySelectorAll('button')
-    .forEach((b, i) => b.prepend(mapSketch({ shape: SHAPES[i].value, lands: 12, w: 42, h: 30 })));
+    .forEach((b, i) => b.prepend(mapSketch({ shape: SHAPES[i].value, lands: 7, w: 42, h: 30 })));
   const seed = textField({
     label: 'Seed of the land',
     placeholder: draft.mapSeed,
@@ -273,7 +273,7 @@ export const setupScreen: ScreenFactory<'setup'> = (app, { multiplayer = false }
   });
   const ribbon = h('header', { class: 'setup-title' }, title, facts);
   const box = panel(
-    { kind: 'wood', class: 'setup-panel' },
+    { kind: 'large', class: 'setup-panel' },
     h('h2', {}, multiplayer ? 'A New Table' : 'A New War'),
     bar.el,
     scrollHint(h('div', { class: 'setup-parts' }, parts.land, parts.rivals, parts.rules)),

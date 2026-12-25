@@ -18,7 +18,11 @@ export type Command =
   | 'surrender'
   | 'undo'
   | 'endTurn'
-  | 'chronicle';
+  | 'chronicle'
+  | 'look'
+  | 'nearer'
+  | 'farther'
+  | 'whole';
 
 /** What decides what a key means at this moment. */
 export interface KeyContext {
@@ -55,6 +59,10 @@ export function commandFor(e: Key, c: KeyContext): Command | null {
   if (key === 'L') return 'chronicle';
   if (key === 'T' && c.online) return 'chat';
   if (key === 'M') return 'mute';
+  if (key === 'V') return e.repeat ? null : 'look';
+  if (key === '+' || key === '=') return 'nearer';
+  if (key === '-') return 'farther';
+  if (key === '0') return e.repeat ? null : 'whole';
   if (!c.online) {
     if (key === '1') return 'normal';
     if (key === '2') return 'fast';

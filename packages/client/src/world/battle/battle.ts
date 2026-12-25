@@ -1,3 +1,4 @@
+import type * as THREE from 'three';
 import { PLAYER_COLORS } from '@dicewars/shared';
 import type { BattleAnimationData } from '../../controllers/GameController';
 import type { Atmosphere } from '../atmosphere/atmosphere';
@@ -14,6 +15,8 @@ export interface BattleDeps {
   director: Director;
   audio: Audio | null;
   beat: (b: BattleBeat) => void;
+  /** The dice are going to roll in a tray: the middle of its upper edge. */
+  tray?: (at: THREE.Vector3) => void;
 }
 
 /** Plays the fights between territories, one at a time, and promises that each one ends. */

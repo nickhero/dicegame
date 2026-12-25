@@ -43,7 +43,9 @@ describe('a match on this computer', () => {
   it('opens the board, flies there and calls the player', async () => {
     const { world, audio, m } = await local();
     expect(world.open).toHaveBeenCalledOnce();
-    expect(world.arrive).toHaveBeenCalledOnce();
+    // first the whole map, then down to the lands of the player
+    const own = m.control.state.territories.filter((t) => t.owner === 0).map((t) => t.id);
+    expect(world.arrive.mock.calls).toEqual([[own]]);
     expect(world.setInsets).toHaveBeenCalled();
     expect(audio.setScene).toHaveBeenCalledWith('board');
     expect(text()).toContain('Your Turn');
@@ -61,7 +63,7 @@ describe('a match on this computer', () => {
     events.onPick!(from.id);
     expect(document.querySelectorAll('.hud-odds-chip').length).toBeGreaterThan(0);
     events.onHover!(to);
-    expect(document.querySelector('.hud-land')!.textContent).toMatch(/\d+% *to win/);
+    expect(document.querySelector('.hud-land')!.textContent).toMatch(/\d+%/);
     events.onPick!(to);
     await pass(50);
     expect(JSON.stringify(s.territories.map((t) => [t.owner, t.dice]))).not.toBe(before);
@@ -119,6 +121,21 @@ describe('a match on this computer', () => {
     key(m, 'Enter');
     await pass(50);
     expect(m.control.selection.selected).toBeNull();
+  });
+  it('moves the view with the keys, and brings the land into the picture that the arrow keys point at', async () => {
+    const { m, world: w } = await local();
+    await pass(2000);
+    for (const k of ['+', '-', '0']) expect(key(m, k)).toBe(true);
+    const [near, far] = w.zoomBy.mock.calls.map((c) => (c as unknown as [number])[0]);
+    expect(near).toBeGreaterThan(1);
+    expect(far).toBeLessThan(1);
+    expect(w.toggleWhole).toHaveBeenCalledOnce();
+    key(m, 'ArrowRight');
+    expect(w.reveal).toHaveBeenLastCalledWith([m.control.hoverId]);
+  });
+  it('shows a spectator the whole map', async () => {
+    const { world: w } = await local({ spectatorMode: true });
+    expect(w.arrive.mock.calls).toEqual([[[]]]);
   });
   it('takes Enter back from a button once the arrow keys point at the board', async () => {
     const f = fakeApp();

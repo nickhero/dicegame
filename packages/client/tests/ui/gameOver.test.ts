@@ -154,17 +154,12 @@ describe('result', () => {
         { id: 'b', name: 'On a Roll', emoji: '🔥', description: 'Win 5 battles in a row' },
       ],
       { s } = await open({ newAchievements: two }),
-      shown = () => s.el.querySelector('.award-stage')!.textContent!;
-    expect(shown()).toBe('');
+      won = () => [...s.el.querySelectorAll('.award.won b')].map((b) => b.textContent);
+    expect(won()).toEqual([]);
     vi.advanceTimersByTime(3800);
-    expect(shown()).toContain('First Blood');
-    expect(s.el.querySelectorAll('.award.won')).toHaveLength(0);
-    vi.advanceTimersByTime(1900);
-    expect(shown()).toContain('On a Roll');
-    expect(s.el.querySelectorAll('.award.won')).toHaveLength(1);
-    vi.advanceTimersByTime(3000);
-    expect(shown()).toBe('');
-    expect(s.el.querySelectorAll('.award.won')).toHaveLength(2);
+    expect(won()).toEqual(['First Blood']);
+    vi.advanceTimersByTime(700);
+    expect(won()).toEqual(['First Blood', 'On a Roll']);
     expect(s.el.querySelector('.award-shelf')!.textContent).toContain('Achievements Unlocked!');
   });
 
@@ -177,9 +172,8 @@ describe('result', () => {
         description: 'Done',
       })),
     });
-    vi.advanceTimersByTime(3700 + 5 * 1250 + 300);
+    vi.advanceTimersByTime(3700 + 5 * 350);
     expect(s.el.querySelectorAll('.award.won')).toHaveLength(5);
-    expect(s.el.querySelector('.award-stage')!.textContent).toBe('');
   });
 
   it('plays again with the same rules on another land', async () => {

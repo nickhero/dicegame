@@ -15,7 +15,7 @@ export const lobbyScreen: ScreenFactory<'lobby'> = (app) => {
   const lobby = app.session.lobby,
     status = statusLine(),
     list = h('ul', { class: 'lobby-notices' }),
-    board = panel({ kind: 'wood', class: 'lobby-board' }, spinner('Loading games...'));
+    board = panel({ kind: 'large', class: 'lobby-board' }, spinner('Loading games...'));
   const cards = new Map<string, { key: string; el: HTMLElement }>();
   let known = false,
     lost = false,

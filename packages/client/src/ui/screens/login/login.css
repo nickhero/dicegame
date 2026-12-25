@@ -12,24 +12,24 @@
 .login-title {
   text-align: center;
   font: 400 calc(var(--px) * 64.5)/0.8 var(--font-title);
-  color: #f8d057;
+  color: var(--gold);
   text-shadow:
-    0 var(--px) 0 #e4a83c,
-    0 calc(var(--px) * 2) 0 #bf7a32,
-    0 calc(var(--px) * 3) 0 #5f2f2f,
-    0 calc(var(--px) * 5) 0 #07070f,
-    calc(var(--px) * -1) 0 0 #07070f,
-    var(--px) 0 0 #07070f,
-    0 calc(var(--px) * -1) 0 #07070f;
+    0 var(--px) 0 var(--gold),
+    0 calc(var(--px) * 2) 0 var(--line),
+    0 calc(var(--px) * 3) 0 var(--ink),
+    0 calc(var(--px) * 5) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    0 calc(var(--px) * -1) 0 var(--ink);
 }
 .login-sub {
   font: 500 calc(var(--px) * 13.75)/1 var(--font-label);
-  color: #f7f0d5;
+  color: var(--text);
   text-shadow:
-    0 var(--px) 0 #07070f,
-    var(--px) 0 0 #07070f,
-    calc(var(--px) * -1) 0 0 #07070f,
-    0 calc(var(--px) * -1) 0 #07070f;
+    0 var(--px) 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    0 calc(var(--px) * -1) 0 var(--ink);
 }
 .login-gate.dw-panel {
   width: calc(var(--px) * 340);

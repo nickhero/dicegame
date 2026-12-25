@@ -37,7 +37,6 @@ export class ReplayStage {
     /** The board after the step that is being shown. */ private readonly after: () => GameState,
     private readonly names: readonly string[],
     private readonly banner: BattleBanner,
-    private readonly onFight: (on: boolean) => void,
   ) {}
 
   async act({ action: a, gained, playerId }: Step, speed: ReplaySpeed): Promise<void> {
@@ -55,7 +54,6 @@ export class ReplayStage {
       });
       clearTimeout(this.lingering);
       banner.begin(fighter(a.attackerPlayerId), fighter(a.defenderPlayerId), { small: true });
-      this.onFight(true);
       await world.battle(battleOf(a), {
         speed: speed === 'fast' ? 2 : 1,
         spotlight: false,
@@ -86,7 +84,6 @@ export class ReplayStage {
   clear(): void {
     clearTimeout(this.lingering);
     this.banner.hide();
-    this.onFight(false);
   }
   private release(): void {
     this.world.setFocus({

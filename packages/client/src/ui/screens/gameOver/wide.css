@@ -92,7 +92,7 @@
 .wide .land-when {
   grid-area: 2 / 2;
   padding-right: calc(var(--px) * 2);
-  color: var(--gold);
+  color: var(--text);
 }
 /* a number and its bar share a line */
 .wide .result-table thead th {
@@ -132,13 +132,6 @@
 .wide .award-shelf ul {
   flex-wrap: wrap;
   overflow: visible;
-}
-#ui .result.wide .award-stage {
-  right: auto;
-  width: var(--column);
-}
-#ui .wide .award-card .dw-panel {
-  box-shadow: none;
 }
 .wide .result-foot .grow {
   display: none;

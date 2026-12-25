@@ -59,10 +59,6 @@ export function emboss(
       else if (c.line && (has(x - 1, y) || has(x + 1, y) || has(x, y - 1) || has(x, y + 1))) b.px(x, y, c.line);
     }
 }
-export const inMask =
-  (mask: Mask, on = '#') =>
-  (x: number, y: number): boolean =>
-    mask[y]?.[x] === on;
 
 const styles = new Set<string>();
 let sheet: HTMLStyleElement | null = null;

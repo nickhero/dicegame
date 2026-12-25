@@ -23,6 +23,8 @@ export interface OpenWater {
   visitors?: boolean;
   /** The scene paints its own sky: no low clouds, mist and shafts of light, which are made for the view from above. */
   ownSky?: boolean;
+  /** The board brings its own water and wants nothing in the air: only the light of the hour is left. */
+  plain?: boolean;
 }
 
 interface Scenery {
@@ -30,7 +32,7 @@ interface Scenery {
   clouds: Clouds | null;
   air: Air | null;
   motes: Motes;
-  gusts: Gusts;
+  gusts: Gusts | null;
   thunder: Thunder;
   islets: Islets | null;
   life: Life;
@@ -45,6 +47,7 @@ export class Atmosphere implements WorldPart {
   private t = 1;
   private secs = 1;
   private scenery: Scenery;
+  private plain = false;
 
   constructor(
     private readonly stage: Stage,
@@ -71,7 +74,8 @@ export class Atmosphere implements WorldPart {
       clouds: ownSky ? null : new Clouds(stage, field, islets?.shores[0]),
       air: ownSky ? null : new Air(stage, field),
       motes: new Motes(stage, field),
-      gusts: new Gusts(stage),
+      // a line across a board would be read as something that happens on it
+      gusts: field ? null : new Gusts(stage),
       thunder: new Thunder(stage, audio, random),
     };
   }
@@ -79,6 +83,8 @@ export class Atmosphere implements WorldPart {
   /** The sea around a board, or open water for scenes without one. */
   openSea(field: TerritoryField | null, water: OpenWater = {}): void {
     this.dispose();
+    this.plain = water.plain ?? false;
+    if (this.plain) return;
     this.scenery = this.build(field, water);
   }
 
@@ -126,6 +132,10 @@ export class Atmosphere implements WorldPart {
     const { calm } = this.stage.options,
       slow = calm ? dt * 0.35 : dt;
     this.light(dt, slow);
+    if (this.plain) {
+      this.hush();
+      return;
+    }
     const m = this.current,
       w = G.uWind.value,
       s = this.scenery;
@@ -136,7 +146,19 @@ export class Atmosphere implements WorldPart {
     s.clouds?.update(m, slow, w.x, w.y);
     s.air?.update(m, w);
     s.motes.update(m, slow, w);
-    s.gusts.update(calm ? 0 : Math.max(0, m.wind - 0.2), m.cloudLit, w);
+    s.gusts?.update(calm ? 0 : Math.max(0, m.wind - 0.2), m.cloudLit, w);
+  }
+
+  /** On a board that is a map, light tints and never hides. */
+  private hush(): void {
+    GRADE.uHazeAmount.value = 0;
+    GRADE.uContrast.value = 1;
+    GRADE.uSaturation.value = 1;
+    GRADE.uBloom.value *= 0.55;
+    for (const c of [GRADE.uGain.value, GRADE.uLift.value, GRADE.uToneLow.value, GRADE.uToneHigh.value]) {
+      const rest = c === GRADE.uGain.value ? 1 : 0;
+      c.setRGB(rest + (c.r - rest) * 0.45, rest + (c.g - rest) * 0.45, rest + (c.b - rest) * 0.45);
+    }
   }
 
   private light(dt: number, drift: number): void {
@@ -149,7 +171,8 @@ export class Atmosphere implements WorldPart {
     G.uSkyPower.value = m.skyPower;
     G.uSunTint.value.setRGB(...m.sunTint);
     G.uShadeTint.value.setRGB(...m.shadeTint);
-    G.uCloudShade.value = m.cloudShade;
+    // over a board their shadows stay faint: a land has one colour, that of its ruler
+    G.uCloudShade.value = m.cloudShade * (this.scenery.islets ? 0.35 : 1);
     G.uNight.value = m.lamps;
     G.uWind.value.z = m.wind;
     G.uFlash.value *= Math.exp(-dt * 7);
@@ -171,6 +194,7 @@ export class Atmosphere implements WorldPart {
   }
 
   dispose(): void {
+    if (this.plain) return;
     const s = this.scenery;
     for (const p of [s.sea, s.islets, s.life, s.clouds, s.air, s.motes, s.gusts, s.thunder]) p?.dispose();
   }

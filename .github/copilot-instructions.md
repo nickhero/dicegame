@@ -53,7 +53,7 @@ packages/
 | `ui/hud/` | Roster, turn banner, battle banner, chronicle, tooltips of a match |
 | `world/contract.ts` | `BoardView` and `Audio`: the border between interface, world and sound |
 | `world/core/` | Stage, materials, colour ramps, layout, camera, post effects |
-| `world/terrain/`, `dice/`, `battle/`, `atmosphere/`, `backdrop/` | Land, dice, fights, sea and weather, scenes behind the menus |
+| `world/flat/`, `terrain/`, `dice/`, `battle/`, `atmosphere/`, `backdrop/` | 2D map (default look), land of the 3D look, dice, fights, sea and weather, scenes behind the menus |
 | `audio/` | Engine, instruments, themes, ambience, one recipe per cue |
 
 ### Client networking (packages/client/src/network/)
@@ -167,14 +167,14 @@ Tests live in each package's `tests/` directory. All game logic tests run agains
 
 - **Shared**: 486+ tests in `packages/shared/tests/` — `npm run test`
 - **Server**: 319+ tests (unit + E2E) in `packages/server/tests/` — `npm run test:server`
-- **Client**: 730+ tests in `packages/client/tests/` — `npm run test:client`
+- **Client**: 750+ tests in `packages/client/tests/` — `npm run test:client`
 - **All**: `npm run test:all` (1,540+ total)
 
 When modifying game logic, always run `npm run test` to verify. When modifying the client, run `npm run typecheck` and `npm run test:client` at minimum.
 
 ## Graphics
 
-All visuals and sounds are programmatic — no image or audio files. The world is real 3D drawn small with 8-step colour ramps and scaled by whole numbers, so it reads as pixel art. Read [`packages/client/DESIGN.md`](../packages/client/DESIGN.md) before changing anything visible.
+All visuals and sounds are programmatic — no image or audio files. A board has two looks, a 2D map (default) and a 3D world; both are drawn small with 8-step colour ramps and scaled by whole numbers, so they read as pixel art. Read [`packages/client/DESIGN.md`](../packages/client/DESIGN.md) before changing anything visible.
 
 ## When Making Changes
 

@@ -7,7 +7,6 @@ interface Mark {
   id: number;
 }
 interface Card extends Mark {
-  /** Lands it should not hide. */ avoid: readonly number[];
   from?: Spot;
 }
 
@@ -50,9 +49,9 @@ export class Marks {
     old.forEach((m) => m.el.remove());
     this.run();
   }
-  showCard(id: number | null, content?: HTMLElement, avoid: readonly number[] = []): void {
+  showCard(id: number | null, content?: HTMLElement): void {
     this.card?.el.remove();
-    this.card = id === null || !content ? null : this.hang(id, content, 'hud-card dw-pass', avoid);
+    this.card = id === null || !content ? null : this.hang(id, content, 'hud-card dw-pass');
     this.run();
   }
   openMenu(id: number, content: HTMLElement): void {
@@ -70,10 +69,10 @@ export class Marks {
     return this.menu !== null;
   }
 
-  private hang(id: number, content: HTMLElement, cls: string, avoid: readonly number[] = []): Card {
+  private hang(id: number, content: HTMLElement, cls: string): Card {
     const el = h('div', { class: cls }, content);
     this.cards.append(el);
-    return { el, id, avoid };
+    return { el, id };
   }
   private run(): void {
     this.place();
@@ -101,13 +100,7 @@ export class Marks {
       const p = this.o.screenPos(m.id),
         size = { w: m.el.offsetWidth, h: m.el.offsetHeight };
       // the side is chosen once, or a camera that breathes would let it jump
-      m.from ??= besidePoint(
-        p,
-        size,
-        22 * (parseFloat(getComputedStyle(this.el).getPropertyValue('--px')) || 2),
-        free,
-        m.avoid.map((id) => this.o.screenPos(id)),
-      );
+      m.from ??= besidePoint(p, size, 22 * (parseFloat(getComputedStyle(this.el).getPropertyValue('--px')) || 2), free);
       const at = keepInside({ x: p.x + m.from.x, y: p.y + m.from.y }, size, free);
       m.el.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y)}px)`;
     }

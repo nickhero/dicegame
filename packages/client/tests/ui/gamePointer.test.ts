@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateMap, SeededRandom } from '@dicewars/shared';
 import { firstLand, landTowards, landWords, type Direction } from '../../src/ui/screens/game/pointer';
 import { WorldLayout } from '../../src/world/core/layout';
+import { tileSeats } from '../../src/world/flat/tileShape';
 import { world } from './gameHelpers';
 
 const DIRECTIONS: Direction[] = ['left', 'right', 'up', 'down'];
@@ -22,7 +23,7 @@ describe('arrow keys on the board', () => {
     (shape) => {
       for (const seed of [1, 7, 42]) {
         const { territories } = generateMap(42, new SeededRandom(seed), 'square', shape),
-          seats = new WorldLayout(territories).seats,
+          seats = new WorldLayout(territories, 1, tileSeats).seats,
           ids = territories.map((t) => t.id),
           pos = (id: number) => ({ x: seats[id].x, y: seats[id].z });
         const next = ids.map((id) => DIRECTIONS.map((d) => landTowards(d, id, ids, pos)));

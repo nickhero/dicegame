@@ -9,6 +9,7 @@ import { landCard } from '../../hud/landCard';
 import { weakMark } from '../../hud/marks';
 import { oddsChip } from '../../hud/oddsView';
 import { powerMenu } from '../../hud/powerMenu';
+import { realmOf } from '../../hud/roster';
 import { openHelp } from '../../help';
 import { closeAllDialogs, cue, isDialogOpen, toast } from '../../kit';
 import { landNames } from '../../names';
@@ -45,9 +46,8 @@ export interface MatchSetup {
 }
 
 const SPEEDS: readonly SpeedMode[] = ['normal', 'fast', 'instant'];
-/** Rest in ms: before a card opens under the pointer, and after a fight or a new turn before Space may end the turn. */
-const CARD_DELAY = 260,
-  CALM = 700;
+/** Rest in ms after a fight or a new turn before Space may end the turn. */
+const CALM = 700;
 /** How long the banner of a fight stays, in ms: over the pause until the next one when others fight. */
 const VERDICT = 450,
   SERIES = 1500;
@@ -71,7 +71,6 @@ export class Match implements Screen {
   private keyed = false;
   private calmAt = 0;
   private card = '';
-  private cardTimer = 0;
   private hideBanner = 0;
   private gone = false;
   private result: Routes['gameOver'] | null = null;
@@ -89,6 +88,7 @@ export class Match implements Screen {
         pause: () => this.control.togglePause(),
         speed: () => this.control.setSpeed(SPEEDS[(SPEEDS.indexOf(this.flow.speed) + 1) % 3]),
         mute: () => this.mute(),
+        look: () => this.look(),
         help: () => this.help(),
         settings: () => openSettings(app),
         restart: () => void this.restart(),
@@ -105,6 +105,8 @@ export class Match implements Screen {
       chat: seat.online ? (text) => this.control.chat(text) : undefined,
       screenPos: (id) => world.screenPos(id),
       insets: (i) => world.setInsets(i),
+      board: world,
+      players: state.players.length,
       seed: o.seed,
     });
     this.el = this.hud.el;
@@ -261,6 +263,7 @@ export class Match implements Screen {
           if (this.touch) this.control.hover(null);
         },
         onBattleBeat: (b) => this.hud.battle.onBeat(b),
+        onTray: (at) => this.hud.tray(at),
         onMood: (m) => this.hud.banner.setMood(m),
       },
       flow.visible(),
@@ -272,7 +275,7 @@ export class Match implements Screen {
       const t = setInterval(() => this.tick(), 250);
       this.off.push(() => clearInterval(t));
     }
-    await app.world.arrive();
+    await app.world.arrive(this.ownLands(flow.shownState));
     if (this.gone || this.decided()) return;
     const s = flow.shownState;
     this.turnBegan(s, isMyTurn(s, seat));
@@ -282,7 +285,6 @@ export class Match implements Screen {
   leave(): void {
     this.gone = true;
     this.off.forEach((f) => f());
-    clearTimeout(this.cardTimer);
     clearTimeout(this.hideBanner);
     this.desk.clear();
     this.flow.stop();
@@ -321,7 +323,7 @@ export class Match implements Screen {
     openHelp({ undo: undoEnabled, online: seat.online, spectator: seat.spectator });
   }
   private obey(c: Command): void {
-    const { control, flow } = this;
+    const { control } = this;
     switch (c) {
       case 'skip':
         control.skip();
@@ -360,6 +362,18 @@ export class Match implements Screen {
         break;
       case 'mute':
         this.mute();
+        break;
+      case 'look':
+        this.look();
+        break;
+      case 'nearer':
+        this.app.world.zoomBy(1.35);
+        break;
+      case 'farther':
+        this.app.world.zoomBy(1 / 1.35);
+        break;
+      case 'whole':
+        this.app.world.toggleWhole();
         break;
       case 'restart':
         void this.restart();
@@ -400,6 +414,7 @@ export class Match implements Screen {
           ? firstLand(s, this.o.seat.player, aim.attackable)
           : landTowards(dir, from, lands, (id) => this.app.world.screenPos(id)),
       );
+      if (control.hoverId !== null) this.app.world.reveal([control.hoverId]);
       this.tell();
     }
   }
@@ -427,6 +442,12 @@ export class Match implements Screen {
     });
   }
 
+  /** The lands of the player at this computer; none for a spectator. */
+  private ownLands(s: GameState): number[] {
+    const { player } = this.o.seat;
+    return player === undefined ? [] : s.territories.filter((t) => t.owner === player).map((t) => t.id);
+  }
+
   // ─── Moments ────────────────────────────────────────────────────────
 
   private turnBegan(s: GameState, mine: boolean): void {
@@ -438,6 +459,7 @@ export class Match implements Screen {
       return;
     }
     this.calmAt = performance.now() + CALM;
+    this.app.world.visit(this.ownLands(s));
     cue('turn.mine');
     this.hud.announcer.say({ title: 'Your Turn', sub: `Turn ${s.turnNumber}`, player: player ?? s.currentPlayerIndex });
   }
@@ -445,9 +467,10 @@ export class Match implements Screen {
   private battleBegan(f: Fighters): void {
     const { hud } = this;
     clearTimeout(this.hideBanner);
-    hud.fight(true);
+    hud.fight(true, !f.spotlight);
     this.showCard(null);
     hud.announcer.clear();
+    hud.chart.ping(...f.lands);
     hud.battle.begin(f.attacker, f.defender, { local: this.o.seat.player, small: !f.spotlight });
     hud.status.set(
       `${f.attacker.name} attacks ${f.defender.name}`,
@@ -539,6 +562,12 @@ export class Match implements Screen {
     settings.set({ muted: !settings.get().muted });
   }
 
+  private look(): void {
+    const { settings } = this.app;
+    cue('ui.toggle');
+    settings.set({ look: settings.get().look === 'map' ? 'diorama' : 'map' });
+  }
+
   // ─── Drawing ────────────────────────────────────────────────────────
 
   private rest(): void {
@@ -560,7 +589,6 @@ export class Match implements Screen {
     const { seat } = this.o;
     this.hud.roster.update(this.flow.shownState, {
       localPlayer: seat.player,
-      timer: seat.online ? this.clock.left() : null,
       offline: this.offline,
       pactTurns: !seat.online,
     });
@@ -583,6 +611,8 @@ export class Match implements Screen {
     const focus = selection.focus(live, control.hoverId, acting),
       weak = acting && seat.player !== undefined ? weakLands(live, seat.player) : [];
     this.app.world.setFocus(focus);
+    const seen = flow.visible();
+    hud.chart.update(s.territories.map((t) => (!seen || seen.has(t.id) ? t.owner : null)));
     this.drawRoster();
     hud.banner.update({ player: s.currentPlayerIndex, name: current?.name ?? '?', turn: s.turnNumber, mine });
     hud.actions.update({
@@ -591,6 +621,7 @@ export class Match implements Screen {
       canUndo: undoEnabled && control.canUndo,
       spent: acting && !selection.open && focus.attackable.length === 0,
       weak: weak.length,
+      gain: seat.player === undefined ? 0 : realmOf(s, seat.player).largest,
     });
     hud.tools.update({
       online: seat.online,
@@ -598,16 +629,15 @@ export class Match implements Screen {
       paused: control.paused,
       speed: flow.speed,
       muted: this.app.settings.get().muted,
+      look: this.app.settings.get().look,
       canSurrender: seat.player === undefined || !s.players[seat.player]?.isAlive ? null : acting,
     });
     hud.marks.set(
       selection.selected !== null
-        ? focus.targets
-            .filter((id) => id !== control.hoverId)
-            .map((id) => {
-              const o = oddsOf(live, selection.selected!, id);
-              return { id, key: `odds${o.percent}`, make: () => oddsChip(o) };
-            })
+        ? focus.targets.map((id) => {
+            const o = oddsOf(live, selection.selected!, id);
+            return { id, key: `odds${o.percent}`, make: () => oddsChip(o) };
+          })
         : this.considering || (acting && !selection.open && !focus.attackable.length)
           ? weak.map((id) => ({ id, key: 'weak', make: weakMark }))
           : [],
@@ -615,6 +645,7 @@ export class Match implements Screen {
     this.showCard(control.hoverId);
   }
 
+  /** What there is to say about a land stands in the rail, so that nothing covers the board. */
   private showCard(id: number | null): void {
     const {
         control,
@@ -626,32 +657,19 @@ export class Match implements Screen {
       from = control.selection.selected,
       land = id === null ? undefined : state.territories[id];
     if (id === null || !land || flow.fighting || hud.marks.menuOpen) {
-      clearTimeout(this.cardTimer);
       this.card = '';
-      hud.marks.showCard(null);
+      hud.about(null);
       return;
     }
-    const attack =
+    const odds =
         control.acting && from !== null && control.selection.targets(state).includes(id)
-          ? { from, odds: oddsOf(state, from, id) }
+          ? oddsOf(state, from, id)
           : undefined,
       seen = flow.visible(state),
-      visible = !seen || seen.has(id);
-    const key = JSON.stringify([id, land.owner, land.dice, land.powerUp, visible, attack]);
+      visible = !seen || seen.has(id),
+      key = JSON.stringify([id, land.owner, land.dice, land.powerUp, visible, odds]);
     if (key === this.card) return;
-    const open = () =>
-        hud.marks.showCard(
-          id,
-          landCard({ state, id, name: this.names[id], visible, player: seat.player, attack }),
-          attack ? [attack.from, ...control.selection.targets(state)] : [],
-        ),
-      swap = this.card.startsWith(`[${id},`);
-    clearTimeout(this.cardTimer);
     this.card = key;
-    if (attack || swap || this.touch || this.keyed) open();
-    else {
-      hud.marks.showCard(null);
-      this.cardTimer = window.setTimeout(open, CARD_DELAY);
-    }
+    hud.about(landCard({ state, id, name: this.names[id], visible, player: seat.player, odds }));
   }
 }

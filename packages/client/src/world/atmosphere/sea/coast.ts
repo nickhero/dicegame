@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { WorldLayout } from '../../core/layout';
-import { landOf } from '../../terrain/land';
 
 /** An islet: foam and shallows lie around it. `rough` bends its coast, in units. */
 export interface Shore {
@@ -15,7 +14,7 @@ const DEPTH = 40;
 const PER_UNIT = 8;
 
 /**
- * How far every point of the sea is from the nearest coast: real land including its strips of sand and rock, and
+ * How far every point of the sea is from the nearest coast: the land and
  * the islets around it. Baked once per board; ships ask the same numbers the water is painted with.
  */
 export class Coast {
@@ -30,7 +29,6 @@ export class Coast {
   ) {
     if (!layout) return;
     const { cols, rows } = this,
-      land = landOf(layout),
       w = layout.width / 2 - 0.3,
       d = layout.depth / 2 - 0.3,
       map = (this.map = new Float32Array(cols * rows)),
@@ -41,9 +39,9 @@ export class Coast {
           z = (j + 0.5) / PER_UNIT - DEPTH / 2,
           cx = Math.max(-w, Math.min(w, x)),
           cz = Math.max(-d, Math.min(d, z));
-        map[k] = this.around(x, z, Math.hypot(x - cx, z - cz) - land.shoreAt(cx, cz));
+        map[k] = this.around(x, z, Math.hypot(x - cx, z - cz) - layout.coastAt(cx, cz));
         half[k * 2] = THREE.DataUtils.toHalfFloat(map[k]);
-        half[k * 2 + 1] = THREE.DataUtils.toHalfFloat(land.beachAt(x, z));
+        half[k * 2 + 1] = THREE.DataUtils.toHalfFloat(1);
       }
     const t = (this.texture = new THREE.DataTexture(half, cols, rows, THREE.RGFormat, THREE.HalfFloatType));
     t.minFilter = t.magFilter = THREE.LinearFilter;

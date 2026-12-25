@@ -1,4 +1,4 @@
-import type { SoundBus } from '../world/contract';
+import type { Look, SoundBus } from '../world/contract';
 
 export interface Settings {
   volumes: Record<SoundBus, number>;
@@ -9,6 +9,8 @@ export interface Settings {
   quality: 'high' | 'low';
   /** The camera flies to the battles of the player. */
   cinematic: boolean;
+  /** How a match shows its board. */
+  look: Look;
 }
 
 const KEY = 'dicewars_settings';
@@ -18,6 +20,7 @@ const defaults = (): Settings => ({
   calm: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches,
   quality: 'high',
   cinematic: true,
+  look: 'map',
 });
 
 /** Settings of this browser. `on` is told about every change, and once right away. */

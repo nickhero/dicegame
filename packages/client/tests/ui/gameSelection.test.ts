@@ -166,6 +166,17 @@ describe('keys', () => {
     }))
       expect(press(key), key).toBe(command);
   });
+  it('moves the view at any time, also while others act', () => {
+    for (const acting of [true, false]) {
+      expect(press('+', { acting })).toBe('nearer');
+      expect(press('=', { acting })).toBe('nearer');
+      expect(press('-', { acting })).toBe('farther');
+      expect(press('0', { acting })).toBe('whole');
+      expect(press('v', { acting })).toBe('look');
+    }
+    expect(press('0', {}, { repeat: true })).toBeNull();
+    expect(press('-', {}, { ctrlKey: true })).toBeNull();
+  });
   it('steps back with Escape, nearest first', () => {
     expect(press('Escape', { battle: true, choosing: true })).toBe('skip');
     expect(press('Escape', { menu: true, choosing: true })).toBe('closeMenu');

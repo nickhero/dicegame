@@ -1,9 +1,8 @@
 import * as THREE from 'three';
+import { YAW } from '../core/view';
 import { lying } from './faces';
 
 export const DIE = 0.62;
-/** How the board is usually seen; towers turn their corner to it, so every die shows two sides and its top. */
-export const VIEW_YAW = 0.3;
 const SIDE = 0.42;
 
 export interface Pose {
@@ -11,13 +10,13 @@ export interface Pose {
   q: THREE.Quaternion;
 }
 
-/** Dice shrink on crowded boards, so towers do not hide each other. 1 where the lands are wide. */
+/** Dice are small on the land, smaller still on crowded boards: there must be open ground around every tower. */
 export function crowdSize(seats: readonly { x: number; z: number }[]): number {
-  if (seats.length < 2) return 1;
+  if (seats.length < 2) return 0.58;
   const near = seats
     .map((a) => Math.min(...seats.map((b) => (a === b ? 99 : Math.hypot(a.x - b.x, a.z - b.z)))))
     .sort((a, b) => a - b);
-  return Math.max(0.74, Math.min(1, near[Math.floor(near.length * 0.4)] / 2.3));
+  return Math.max(0.44, Math.min(0.58, near[Math.floor(near.length * 0.4)] / 4));
 }
 
 /** 0..1, the same for the same numbers. */
@@ -32,7 +31,7 @@ export const splitOf = (count: number): number => (count > 4 ? 1 : 0);
 /** Where die `i` stands, relative to the seat. `split` 0..1 moves the two towers apart. */
 export function slotOf(i: number, split: number): [number, number, number] {
   const side = (i < 4 ? -SIDE : SIDE) * split;
-  return [side * Math.cos(VIEW_YAW), (i % 4) * DIE, -side * Math.sin(VIEW_YAW)];
+  return [side * Math.cos(YAW), (i % 4) * DIE, -side * Math.sin(YAW)];
 }
 
 /** Heavy faces make noise in a small picture: towers show the sides with few pips. */
@@ -51,7 +50,7 @@ export function restPose(
   out.q.copy(
     lying(
       TOPS[Math.floor(chance(id, i, 3) * TOPS.length)],
-      VIEW_YAW + Math.PI / 4 + r(4) * 0.17 + Math.floor(chance(id, i, 5) * 4) * (Math.PI / 2),
+      YAW + Math.PI / 4 + r(4) * 0.17 + Math.floor(chance(id, i, 5) * 4) * (Math.PI / 2),
     ),
   );
   return out;

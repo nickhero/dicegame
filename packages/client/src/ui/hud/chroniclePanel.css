@@ -1,10 +1,14 @@
+/* between the rulers and what can be done: what has happened */
 .hud-chronicle {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   min-height: 0;
   flex: 1 1 0;
-  gap: calc(var(--px) * 3);
+  overflow: hidden;
+  padding: calc(var(--px) * 6) calc(var(--px) * 6) calc(var(--px) * 5) calc(var(--px) * 8);
+  gap: calc(var(--px) * 4);
 }
 .hud-chronicle > .hud-log {
   display: none;
@@ -15,30 +19,32 @@
 .hud-chronicle.open > .hud-log {
   display: flex;
   flex: 1 1 0;
-  min-height: calc(var(--px) * 60);
-  max-height: calc(var(--px) * 240);
-  padding: calc(var(--px) * 4) calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 4);
-  background: var(--tile-night) 0 0 / calc(var(--px) * 16) var(--night);
-  box-shadow:
-    inset 0 0 0 var(--px) var(--ink),
-    inset 0 0 0 calc(var(--px) * 2) #324060;
 }
 .hud-chronicle-foot {
   display: flex;
   gap: calc(var(--px) * 4);
   flex: none;
 }
+.hud-chronicle-foot > .dw-btn {
+  --up: none;
+  --hot: none;
+  --down: none;
+  min-height: calc(var(--px) * 14);
+  padding: 0 calc(var(--px) * 4) 0 0;
+  color: var(--muted);
+}
+.hud-chronicle-foot > .dw-btn:hover,
+.hud-chronicle-foot > .dw-btn.held {
+  color: var(--text);
+}
 .hud-whispers {
   list-style: none;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: calc(var(--px) * 2);
+  gap: calc(var(--px) * 3);
   min-height: 0;
   overflow: hidden;
-  -webkit-mask: linear-gradient(transparent, #000 calc(var(--px) * 10));
-  mask: linear-gradient(transparent, #000 calc(var(--px) * 10));
-  padding-top: calc(var(--px) * 8);
 }
 #ui .hud-whispers * {
   pointer-events: none;
@@ -47,22 +53,21 @@
   flex: none;
   padding-left: calc(var(--px) * 6);
   line-height: 1;
-  color: #fffdf0;
-  background: linear-gradient(var(--mark), var(--mark)) 0 calc(var(--px) * 2) / calc(var(--px) * 3)
+  color: var(--muted);
+  background: linear-gradient(var(--mark), var(--mark)) 0 calc(var(--px) * 2) / calc(var(--px) * 2)
     calc(100% - var(--px) * 3) no-repeat;
-  text-shadow:
-    0 var(--px) 0 var(--ink),
-    var(--px) 0 0 var(--ink),
-    calc(var(--px) * -1) 0 0 var(--ink),
-    0 calc(var(--px) * -1) 0 var(--ink),
-    var(--px) var(--px) 0 var(--ink),
-    calc(var(--px) * -1) var(--px) 0 var(--ink);
-  animation:
-    hud-log-in 200ms steps(5),
-    hud-whisper 900ms steps(6) 9s forwards;
+  animation: hud-log-in 200ms steps(5);
 }
-@keyframes hud-whisper {
-  to {
-    opacity: 0;
-  }
+.hud-seed {
+  margin-left: auto;
+  align-self: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: inherit;
+  line-height: 1;
+  color: var(--text);
+  opacity: 0.4;
+  user-select: text;
+  pointer-events: auto;
 }

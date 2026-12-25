@@ -7,6 +7,7 @@ export interface ActionsState {
   canUndo: boolean;
   /** Nothing on the board can attack any more. */ spent: boolean;
   /** Lands that a single die holds. */ weak: number;
+  /** New dice at the end of the turn: the largest connected group. */ gain: number;
 }
 
 /** What the player whose turn it is can do besides attacking. */
@@ -14,13 +15,16 @@ export class Actions {
   private readonly undo: HTMLButtonElement;
   private readonly end: HTMLButtonElement;
   private readonly warn = h('p', { class: 'hud-actions-warn' });
+  private readonly gain = h('b', {});
+  /** The same in short on the button, where there is no line for it. */
+  private readonly plus = h('span', { class: 'hud-end-gain' });
   readonly el: HTMLElement;
   constructor(on: {
     undo(): void;
     endTurn(): void;
     /** The pointer is over End Turn: the board shows what would be left open. */ consider(on: boolean): void;
   }) {
-    this.undo = button('Undo', { icon: 'undo', hotkey: 'Z', class: 'hud-undo', cue: 'board.undo', onClick: on.undo });
+    this.undo = button('', { icon: 'undo', title: 'Undo (Z)', class: 'hud-undo', cue: 'board.undo', onClick: on.undo });
     this.end = button('End Turn', {
       kind: 'primary',
       size: 'large',
@@ -29,6 +33,7 @@ export class Actions {
       class: 'hud-end',
       onClick: on.endTurn,
     });
+    this.end.querySelector('kbd')?.before(this.plus);
     for (const [type, over] of [
       ['pointerenter', true],
       ['pointerleave', false],
@@ -40,11 +45,15 @@ export class Actions {
       'div',
       { class: 'hud-actions dw-pass', hidden: true },
       this.warn,
-      h('div', { class: 'dw-pass' }, this.undo, this.end),
+      h('p', { class: 'hud-actions-gain' }, 'Largest group', this.gain),
+      this.undo,
+      this.end,
     );
   }
   update(s: ActionsState): void {
     this.el.hidden = !s.mine;
+    this.gain.textContent = `+${s.gain} ${s.gain === 1 ? 'die' : 'dice'}`;
+    this.plus.textContent = `+${s.gain}`;
     this.undo.hidden = !s.canUndo;
     this.undo.disabled = this.end.disabled = !s.acting;
     this.end.classList.toggle('call', s.acting && s.spent);

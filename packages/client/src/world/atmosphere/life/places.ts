@@ -1,13 +1,11 @@
 import type { WorldLayout } from '../../core/layout';
-import { landOf } from '../../terrain/land';
+import { YAW } from '../../core/view';
 
 export interface Place {
   x: number;
   z: number;
 }
 
-/** The camera looks along this direction over a board: only a little turned. */
-const YAW = 0.3;
 const COS = Math.cos(YAW),
   SIN = Math.sin(YAW);
 /** How far two islets stand apart, and how much water lies between one and the land. */
@@ -25,15 +23,14 @@ const toWorld = (u: number, v: number): Place => ({ x: u * COS + v * SIN, z: -u 
  * preferably far away and to the right; the others fill the corners and the sea beyond. None hides land behind it.
  */
 export function planIslets(layout: WorldLayout, random: () => number): Place[] {
-  const land = landOf(layout),
-    places: Place[] = [],
+  const places: Place[] = [],
     seats = layout.seats.map(toView);
   const u0 = Math.min(...seats.map((p) => p.u)),
     u1 = Math.max(...seats.map((p) => p.u));
   const v0 = Math.min(...seats.map((p) => p.v)),
     v1 = Math.max(...seats.map((p) => p.v));
   const water = ({ x, z }: Place): number =>
-    Math.abs(x) < layout.width / 2 && Math.abs(z) < layout.depth / 2 ? -land.shoreAt(x, z) : OPEN_SEA;
+    Math.abs(x) < layout.width / 2 && Math.abs(z) < layout.depth / 2 ? -layout.coastAt(x, z) : OPEN_SEA;
 
   /** `tall`: how far up the picture the islet reaches; that much sea has to lie behind it, and a little before it. */
   const free = (u: number, v: number, tall: number): boolean => {

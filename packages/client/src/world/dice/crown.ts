@@ -3,10 +3,10 @@ import { rampMaterial } from '../core/material';
 import { playerRow } from '../core/ramps';
 import { Sculpt } from '../core/sculpt';
 import type { Stage } from '../core/stage';
-import { DIE, VIEW_YAW, slotOf } from './slots';
+import { DIE, slotOf } from './slots';
 import type { Tower } from './tower';
 
-/** The sign of a full garrison of eight: a crown on one tower, a pennant on the other. */
+/** The sign of a full garrison of eight: a crown on the taller tower. */
 export class Crowns {
   private readonly mesh: THREE.InstancedMesh;
   private readonly owner: THREE.InstancedBufferAttribute;
@@ -19,7 +19,6 @@ export class Crowns {
   ) {
     const s = new Sculpt(),
       [lx, , lz] = slotOf(3, 1),
-      [rx, , rz] = slotOf(7, 1),
       y = 4 * DIE;
     s.cylinder(0.25, 0.22, 0.13, 8, { ramp: 'gold', at: [lx, y + 0.1, lz], bias: 0.02 });
     for (let i = 0; i < 8; i++) {
@@ -32,26 +31,11 @@ export class Crowns {
       });
     }
     s.ball(0.13, 1, { ramp: 'owner', at: [lx, y + 0.2, lz], bias: 0.1, smooth: true });
-    s.cylinder(0.028, 0.035, 0.95, 5, { ramp: 'gold', at: [rx, y + 0.46, rz] });
-    s.ball(0.065, 0, { ramp: 'gold', at: [rx, y + 0.97, rz], bias: 0.2 });
-    const cloth = new THREE.PlaneGeometry(0.62, 0.36, 6, 2);
-    cloth.translate(0.34, 0, 0);
-    s.add(cloth, {
-      ramp: 'owner',
-      at: [rx, y + 0.74, rz],
-      rot: [0, VIEW_YAW * 0.6, 0],
-      bias: 0.08,
-      bend: (v) => {
-        v.y *= 1 - Math.max(0, v.x - 0.3) * 1.1;
-      },
-    });
     const g = s.build();
     g.setAttribute('aSeed', (this.owner = new THREE.InstancedBufferAttribute(new Float32Array(count), 1)));
     const mat = rampMaterial({
-      side: THREE.DoubleSide,
       dither: 0.15,
       surface: 'if (vRow < -.5) s.row = vSeed; s.group = 8.;',
-      displace: `if (aRamp < -.5 && p.x > ${(rx + 0.05).toFixed(3)} && p.y > ${(y + 0.4).toFixed(3)}) { float k = p.x - ${rx.toFixed(3)}; p.z += sin(uTime * 7. - k * 9. + aSeed) * k * .22; p.y += cos(uTime * 6. - k * 7.) * k * .07; }`,
     });
     this.mesh = new THREE.InstancedMesh(g, mat, Math.max(1, count));
     this.mesh.frustumCulled = false;

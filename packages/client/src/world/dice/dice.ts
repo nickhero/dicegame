@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import type { Audio, BoardContext, BoardFocus, TerritoryView, Tick, WorldPart } from '../contract';
 import { playerRow } from '../core/ramps';
-import { AttackArc } from './arc';
-import { Backing } from './backing';
+import { AttackArrow } from './arrow';
 import { Crowns } from './crown';
 import { Labels } from './labels';
 import { labelSpots } from './labelSpots';
@@ -10,9 +9,12 @@ import { DiceMesh, type Die } from './mesh';
 import { HALF, PLUS } from './plates';
 import { Relics } from './relics';
 import { Shards } from './shards';
-import { DIE, VIEW_YAW, chance, crowdSize, slotOf, type Pose } from './slots';
+import { YAW } from '../core/view';
+import { DIE, chance, crowdSize, slotOf, type Pose } from './slots';
 import { dust, panOf } from './sparks';
 import { Tower, type Arrival } from './tower';
+import { Tokens } from '../flat/tokens';
+import type { Tiles } from '../flat/tiles';
 
 export { DIE } from './slots';
 
@@ -29,7 +31,7 @@ const FALL = 3.7,
   FALL_TIME = 0.3;
 
 /** From this size on, in pixels of the picture, a die has room for a large number beside it. */
-const ROOMY = 14;
+const ROOMY = 10;
 
 interface Floater {
   at: THREE.Vector3;
@@ -51,9 +53,10 @@ export class DiceTowers implements WorldPart {
   hush = false;
   private readonly mesh: DiceMesh;
   private readonly crowns: Crowns;
-  private readonly backing: Backing;
   private readonly labels: Labels;
-  private readonly arc: AttackArc;
+  private readonly arrow: AttackArrow;
+  /** On the flat board: the dice that lie on the tiles. */
+  private readonly tokens: Tokens | null;
   private readonly floaters: Floater[] = [];
   private readonly shown: { n: number; t: number; dx: number; dy: number }[];
   private placed = '';
@@ -68,20 +71,28 @@ export class DiceTowers implements WorldPart {
   constructor(
     private readonly ctx: BoardContext,
     private readonly audio: Audio | null = null,
+    /** The flat board these dice lie on; without it they stand as towers. */
+    private readonly tiles: Tiles | null = null,
   ) {
-    const { stage, layout, heightAt } = ctx;
-    this.size = crowdSize(layout.seats);
+    const { stage, layout, heightAt } = ctx,
+      flat = tiles !== null;
+    this.size = flat ? 1 : crowdSize(layout.seats);
     this.towers = layout.seats.map(
-      (s, id) => new Tower(id, new THREE.Vector3(s.x, heightAt(s.x, s.z), s.z), this.size),
+      (s, id) => new Tower(id, new THREE.Vector3(s.x, heightAt(s.x, s.z), s.z), this.size, flat),
     );
-    this.shown = this.towers.map(() => ({ n: 0, t: 9, dx: 0, dy: -15 }));
-    this.mesh = new DiceMesh(stage, layout.count * 8 + 48);
+    this.shown = this.towers.map(() => ({ n: 0, t: 9, dx: 0, dy: flat ? 0 : -15 }));
+    this.mesh = new DiceMesh(stage, layout.count * 8 + 48, flat);
     this.crowns = new Crowns(stage, layout.count);
-    this.backing = new Backing(stage, layout.count);
     this.labels = new Labels(stage, layout.count * 3 + 24);
     this.shards = new Shards(stage, heightAt);
-    this.relics = new Relics(ctx, audio);
-    this.arc = new AttackArc(stage);
+    this.relics = new Relics(ctx, audio, flat);
+    this.arrow = new AttackArrow(stage);
+    this.tokens = flat ? new Tokens(stage, layout.count) : null;
+  }
+
+  /** The board is a map: dice lie as tokens. */
+  get flat(): boolean {
+    return this.tiles !== null;
   }
 
   sync(views: readonly TerritoryView[], instant: boolean): void {
@@ -228,27 +239,42 @@ export class DiceTowers implements WorldPart {
     });
     this.aim();
   }
-  /** The arc of light shows while an attack is only a click away. */
+  /** The arrow shows while an attack is only a click away. */
   private aim(): void {
     const { selectedId: a, hoverId: b, targets } = this.focus,
       ok = a !== null && b !== null && targets.includes(b) && !this.towers[a].held && !this.towers[b].held;
-    const tip = (id: number) => this.towers[id].base.clone().setY(this.towers[id].base.y + this.topOf(id) + 0.15);
-    this.arc.aim(ok ? tip(a) : null, ok ? tip(b) : undefined, ok ? this.towers[a].owner : 0);
+    if (!ok) return this.arrow.aim(null);
+    const [p, q] = [this.towers[a].base, this.towers[b].base],
+      at = this.ctx.layout.crossing(a, b);
+    this.arrow.aim({
+      ...at,
+      y: Math.max(p.y, q.y) + 0.1,
+      room: Math.min(...[p, q].map((t) => Math.hypot(t.x - at.x, t.z - at.z))),
+    });
   }
   /** Height of the top of a tower above the ground. */
   topOf(id: number): number {
     return this.towers[id]?.height ?? DIE;
   }
 
+  /** The point above the dice of a land where a sign can stand without hiding their number. */
+  over(id: number): THREE.Vector3 {
+    const p = this.towers[id].base.clone();
+    if (this.tokens) p.z -= this.tokens.top(this.towers[id].count, this.shown[id].dx);
+    else p.y += this.topOf(id);
+    return p;
+  }
+
   /** The land whose number is drawn over a pixel of the picture (`Stage.pixel`), or else the one whose tower a ray hits, or null. Numbers lie over everything, so they come first. */
   pick(ray: THREE.Ray, pixel: { x: number; y: number }): number | null {
+    if (this.tiles) return null;
     return this.labels.at(pixel.x, pixel.y) ?? this.towerAt(ray);
   }
   private towerAt(ray: THREE.Ray): number | null {
     let best = 1e9,
       hit: number | null = null;
-    const c = Math.cos(VIEW_YAW + Math.PI / 4),
-      s = Math.sin(VIEW_YAW + Math.PI / 4);
+    const c = Math.cos(YAW + Math.PI / 4),
+      s = Math.sin(YAW + Math.PI / 4);
     for (const t of this.towers)
       for (let k = 0; k < (t.count > 4 ? 2 : 1); k++) {
         if (!t.count) continue;
@@ -284,12 +310,12 @@ export class DiceTowers implements WorldPart {
     this.clock = time;
     this.shards.update(dt);
     this.relics.update(dt, time);
-    this.arc.update(dt);
-    this.arrange();
+    this.arrow.update(dt);
+    if (!this.tiles) this.arrange();
     this.mesh.begin();
     this.crowns.begin();
-    this.backing.begin();
     this.labels.begin();
+    this.tokens?.begin(this.tiles!.back);
     for (const t of this.towers) {
       if (
         t.ready &&
@@ -298,17 +324,49 @@ export class DiceTowers implements WorldPart {
       )
         t.gleam();
       t.update(dt, time, calm, this.landed);
+      if (this.tokens) {
+        this.lay(t, dt);
+        continue;
+      }
       for (let i = 0; i < t.count; i++) this.mesh.put(t.dice[i]);
       this.crowns.put(t);
-      this.backing.put(t);
       this.label(t, dt);
     }
     for (const d of this.loose) this.mesh.put(d);
     this.rise(dt);
     this.mesh.end();
     this.crowns.end();
-    this.backing.end();
     this.labels.end();
+    this.tokens?.end();
+  }
+
+  /** The token of a land, and its dice that are still in the air. */
+  private lay(t: Tower, dt: number): void {
+    const s = this.shown[t.id],
+      n = t.resting,
+      { focus } = this;
+    for (let i = 0; i < t.count; i++) if (t.airborne(i)) this.mesh.put(t.dice[i]);
+    if (s.n !== n) {
+      s.n = n;
+      s.t = 0;
+    }
+    s.t += dt;
+    const chosen = focus.selectedId !== null || focus.fortifyFrom !== null,
+      near = t.selected || t.target || t.hover,
+      k = Math.min(1, s.t / 0.24),
+      calm = this.ctx.stage.options.calm;
+    s.dx += ((t.selected ? 1 : t.hover ? 0.4 : 0) - s.dx) * Math.min(1, dt * 16);
+    this.tokens!.put(
+      t.base.x,
+      t.base.z,
+      n,
+      t.owner,
+      s.dx,
+      calm ? 0 : Math.sin(k * Math.PI) * 0.16 * (1 - k * 0.4),
+      chosen && !near ? this.tiles!.dim : 0,
+      k < 1 ? (1 - k) * 0.8 : 0,
+      this.relics.sign(t.id),
+    );
   }
 
   private readonly landed = (t: Tower, d: Die, first: boolean): void => {
@@ -372,10 +430,10 @@ export class DiceTowers implements WorldPart {
     this.loose.clear();
     this.mesh.dispose();
     this.crowns.dispose();
-    this.backing.dispose();
     this.labels.dispose();
     this.shards.dispose();
     this.relics.dispose();
-    this.arc.dispose();
+    this.arrow.dispose();
+    this.tokens?.dispose();
   }
 }

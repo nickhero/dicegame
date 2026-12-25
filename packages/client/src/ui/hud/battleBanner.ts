@@ -1,4 +1,5 @@
 import './battleBanner.css';
+import type { BattleAnimationData } from '../../controllers/GameController';
 import type { BattleBeat } from '../../world/contract';
 import { playerCss } from '../../world/core/ramps';
 import { crest, dieFace, fill, h, icon } from '../kit';
@@ -10,7 +11,7 @@ export interface Fighter {
 export interface BannerOptions {
   /** The person at this computer: victory and defeat are told from their side. */
   local?: number;
-  /** Quick fights between others: no dice, less room. */
+  /** A quick fight: only names and totals, one under the other. */
   small?: boolean;
 }
 
@@ -90,11 +91,14 @@ export class BattleBanner {
     this.defender.el,
     this.stamp,
   );
+  /** The numbers of the fight, for one that is cut short before all are told. */
+  private rest: BattleAnimationData | null = null;
   private fight = { attacker: 0, defender: 0, local: undefined as number | undefined };
 
   begin(attacker: Fighter, defender: Fighter, o: BannerOptions = {}): void {
     this.fight = { attacker: attacker.player, defender: defender.player, local: o.local };
     this.small = !!o.small;
+    this.rest = null;
     this.attacker.reset(attacker);
     this.defender.reset(defender);
     fill(this.stamp);
@@ -104,7 +108,22 @@ export class BattleBanner {
     this.el.hidden = false;
   }
 
+  /** On top of a tray, at the middle of its upper edge; null = where the page puts it. */
+  hang(at: { x: number; y: number } | null): void {
+    const { classList, style } = this.el;
+    classList.toggle('tray', !!at);
+    style.left = at ? `${Math.round(at.x)}px` : '';
+    style.top = at ? `${Math.round(at.y)}px` : '';
+  }
+
   onBeat(beat: BattleBeat): void {
+    if (beat.type === 'start') this.rest = beat.data;
+    if (beat.type === 'end' && this.rest) {
+      const { attackerTotal, defenderTotal, attackerWon } = this.rest;
+      this.attacker.set(attackerTotal);
+      this.defender.set(defenderTotal);
+      this.onBeat({ type: 'verdict', won: attackerWon });
+    }
     if (beat.type === 'die') {
       const s = this[beat.side];
       s.die(beat.value);
@@ -125,6 +144,7 @@ export class BattleBanner {
       );
     }
     if (beat.type === 'verdict') {
+      this.rest = null;
       const v = verdictText(beat.won, this.fight.attacker, this.fight.defender, this.fight.local);
       this.stamp.textContent = v.text;
       this.stamp.classList.add('down', v.good ? 'good' : 'bad');

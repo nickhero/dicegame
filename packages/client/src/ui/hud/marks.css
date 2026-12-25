@@ -14,7 +14,7 @@
 .hud-mark > * {
   position: absolute;
   left: 0;
-  bottom: calc(var(--px) * 2);
+  bottom: calc(var(--px) * var(--over, 2));
   translate: -50% 0;
   white-space: nowrap;
   animation: hud-mark 160ms steps(4);

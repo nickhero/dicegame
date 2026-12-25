@@ -7,8 +7,7 @@ import { cssUrl, picture, rule } from './paint';
 import { cue } from './sound';
 
 export interface ButtonOptions {
-  /** `plank` = a wooden board, for the big ways through the menu. */ kind?:
-    'plain' | 'primary' | 'danger' | 'ghost' | 'plank';
+  /** `way` = the big ways through the menu. */ kind?: 'plain' | 'primary' | 'danger' | 'ghost' | 'way';
   size?: 'small' | 'normal' | 'large';
   icon?: IconName;
   hotkey?: string;
@@ -44,7 +43,7 @@ export function button(label: string, o: ButtonOptions): HTMLButtonElement {
 }
 
 export function panel(
-  o: { title?: string; class?: string; kind?: 'wood' | 'plain' | 'parchment' },
+  o: { title?: string; class?: string; kind?: 'plain' | 'large' },
   ...children: Child[]
 ): HTMLElement {
   return h(

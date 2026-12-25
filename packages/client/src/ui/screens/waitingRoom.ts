@@ -2,7 +2,6 @@ import './waitingRoom/waitingRoom.css';
 import type { GameRoomSummary } from '@dicewars/shared';
 import type { ScreenFactory } from '../../app/screen';
 import { button, confirm, cue, dialog, fill, h, isDialogOpen, panel, toast } from '../kit';
-import { cssUrl } from '../kit/paint';
 import { landLine, ruleMarks, speedLine } from './lobby/facts';
 import { mapSketch } from './lobby/mapSketch';
 import { saltOf } from './lobby/notice';
@@ -11,7 +10,6 @@ import { sentToLogin } from './login/expired';
 import { RoomChat } from './waitingRoom/chat';
 import { Room, type Seat } from './waitingRoom/room';
 import { seatCard } from './waitingRoom/seat';
-import { tablePicture } from './waitingRoom/table';
 
 export const waitingRoomScreen: ScreenFactory<'waitingRoom'> = (
   app,
@@ -21,7 +19,7 @@ export const waitingRoomScreen: ScreenFactory<'waitingRoom'> = (
     me = app.session.auth.getUser()?.id ?? '',
     status = statusLine();
   const rows = [h('ol', { class: 'council-row' }), h('ol', { class: 'council-row' })],
-    table = h('div', { class: 'council-table', 'aria-hidden': 'true' }),
+    table = panel({ kind: 'large', class: 'council-table' }),
     chart = h('div', { class: 'council-chart' });
   const council = h('section', { class: 'council', 'aria-label': 'Seats' }, table, rows[0], chart, rows[1]);
   let summary: GameRoomSummary | null = null,
@@ -156,7 +154,7 @@ export const waitingRoomScreen: ScreenFactory<'waitingRoom'> = (
     fill(rows[1], cards.slice(half));
   };
 
-  /** Table and chart are painted for the size they have. */
+  /** The sketch of the land is painted for the size it has. */
   const paint = () => {
     const px = parseFloat(getComputedStyle(council).getPropertyValue('--px')) || 2,
       low = council.clientHeight / px < 240;
@@ -170,12 +168,12 @@ export const waitingRoomScreen: ScreenFactory<'waitingRoom'> = (
     if (key === drawn) return;
     drawn = key;
     council.classList.toggle('roomy', sketch >= 130);
-    table.style.backgroundImage = cssUrl(tablePicture(w, height));
     const name = summary?.name ?? gameName ?? 'Game Room';
     fill(
       chart,
-      panel(
-        { kind: 'parchment' },
+      h(
+        'div',
+        { class: 'council-land' },
         summary &&
           mapSketch({
             shape: summary.config.mapShape,

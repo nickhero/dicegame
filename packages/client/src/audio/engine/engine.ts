@@ -19,7 +19,7 @@ export class SoundEngine {
 
   constructor(
     private readonly ctx: BaseAudioContext,
-    private readonly bank: Bank,
+    bank: Bank,
     seed = 1,
   ) {
     this.mixer = new Mixer(ctx);

@@ -145,7 +145,7 @@ export const loginScreen: ScreenFactory<'login'> = (app, { message }) => {
     },
   });
   const gate = panel(
-    { kind: 'wood', class: 'login-gate' },
+    { kind: 'large', class: 'login-gate' },
     modes.el,
     hint,
     form,

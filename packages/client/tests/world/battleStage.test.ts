@@ -54,7 +54,8 @@ function bench(calm = false) {
       { owner: 1, dice: 3, visible: true },
     ],
     heard: BattleBeat[] = [],
-    director = { battle: vi.fn(), release: vi.fn() },
+    director = { free: { x0: -12, x1: 12, z0: -8, z1: 8, deep: 16 }, corner: { w: 4, d: 3 } },
+    trays: THREE.Vector3[] = [],
     cues: Cue[] = [];
   const audio = {
       play: (c: Cue) => {
@@ -63,7 +64,12 @@ function bench(calm = false) {
     } as unknown as Audio,
     dice = new DiceTowers(ctx),
     shared = { ctx, dice, atmosphere: {} as Atmosphere, audio },
-    battle = new BattleStage({ ...shared, director: director as unknown as Director, beat: (b) => heard.push(b) }),
+    battle = new BattleStage({
+      ...shared,
+      director: director as unknown as Director,
+      beat: (b) => heard.push(b),
+      tray: (at) => trays.push(at.clone()),
+    }),
     effects = new BoardEffects({ ...shared, views: () => views });
   dice.sync(views, true);
   let time = 0;
@@ -77,7 +83,7 @@ function bench(calm = false) {
     }
     await Promise.resolve();
   };
-  return { stage, dice, battle, effects, views, heard, cues, director, run };
+  return { stage, dice, battle, effects, views, heard, cues, trays, run };
 }
 const fight = (won: boolean, extra: Partial<BattleAnimationData> = {}): BattleAnimationData => ({
   attackerId: 0,
@@ -124,8 +130,7 @@ describe('BattleStage', () => {
     expect(b.heard[0].type).toBe('start');
     expect(b.heard.filter((x) => x.type === 'die')).toHaveLength(8);
     expect(b.heard.filter((x) => x.type === 'end')).toHaveLength(1);
-    expect(b.director.battle).toHaveBeenCalledWith(0, 1);
-    expect(b.director.release).toHaveBeenCalledOnce();
+    expect(b.trays.length).toBeGreaterThan(0);
     b.dice.sync(
       [
         { owner: 0, dice: 1, visible: true },
@@ -143,7 +148,7 @@ describe('BattleStage', () => {
       [0, 1],
       [1, 3],
     ]);
-    expect(b.director.battle).not.toHaveBeenCalled();
+    expect(b.trays).toHaveLength(0);
   });
   it('sounds like a victory only to the victor', async () => {
     const jingle = async (won: boolean, o: Partial<BattleOptions>) => {

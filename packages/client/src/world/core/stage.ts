@@ -53,6 +53,8 @@ export class Stage {
   /** Lamps of this picture. Push every frame; the list is emptied after drawing. */
   readonly lamps: Lamp[] = [];
   readonly options: Required<StageOptions>;
+  /** Nothing is mirrored in the water of this board. */
+  dull = false;
   /** Screen pixels per world pixel, and the size of the small picture. */
   scale = 2;
   width = 960;
@@ -163,7 +165,8 @@ export class Stage {
       dpr = window.devicePixelRatio || 1;
     const w = Math.max(16, Math.round(box.width * dpr)),
       h = Math.max(16, Math.round(box.height * dpr));
-    this.scale = Math.max(h >= 600 ? 2 : 1, Math.round(h / this.options.lines));
+    // a narrow window counts by its width: the rail beside the board must leave room for the board
+    this.scale = Math.max(h >= 600 ? 2 : 1, Math.min(Math.round(h / this.options.lines), Math.round(w / 480)));
     // two spare pixels: the finished picture is moved by less than one of them
     this.width = Math.ceil(w / this.scale) + 2;
     this.height = Math.ceil(h / this.scale) + 2;
@@ -241,7 +244,7 @@ export class Stage {
 
     this.drawShadows();
     this.drawLamps();
-    if (this.options.reflections) this.drawMirror(cam);
+    if (this.options.reflections && !this.dull) this.drawMirror(cam);
     cam.layers.enable(NO_REFLECTION_LAYER);
     r.setRenderTarget(this.gbuf);
     r.setClearColor(0x000000, 1);

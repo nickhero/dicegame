@@ -1,15 +1,13 @@
 import './roster.css';
 import { areAllied, getAllies, largestContiguousGroup, PERSONALITIES, type GameState } from '@dicewars/shared';
 import { button, crest, fill, h, icon } from '../kit';
-import { playerCss } from '../../world/core/ramps';
+import { tones } from './tones';
 
 export interface RosterOptions {
   onPropose?: (player: number) => void;
 }
 export interface RosterUpdate {
   localPlayer?: number;
-  /** Seconds left of the running turn, null = no limit. */
-  timer?: number | null;
   /** Who has lost the connection. */
   offline?: ReadonlySet<number>;
   /** Online the server does not tell how long a pact still lasts. */
@@ -59,17 +57,31 @@ interface Row {
   side: HTMLElement;
   pacts: HTMLElement;
   share: HTMLElement;
-  clock: HTMLElement;
   seen: string;
 }
 
-const stat = (name: Parameters<typeof icon>[0], value: string | number, title: string, cls = ''): HTMLElement =>
-  h('span', { class: `hud-stat ${cls}`, title }, icon(name), h('b', {}, value));
+const stat = (value: string | number, title: string, cls = ''): HTMLElement =>
+  h('span', { class: `hud-stat ${cls}`, title }, h('b', {}, value));
 const turnsLeft = (n: number): string => `${n} more ${n === 1 ? 'turn' : 'turns'}`;
 
-/** All players at a glance: who leads, whose turn it is, who is bound to whom. */
+/** All players in one table: who leads, whose turn it is, who is bound to whom. The bar above it shares out the land. */
 export class Roster {
-  readonly el = h('ol', { class: 'hud-roster', 'aria-label': 'Players' });
+  private readonly bar = h('div', { class: 'hud-shares', 'aria-hidden': 'true' });
+  private readonly list = h('ol', { 'aria-label': 'Players' });
+  readonly el = h(
+    'div',
+    { class: 'hud-roster' },
+    this.bar,
+    h(
+      'div',
+      { class: 'hud-heads', 'aria-hidden': 'true' },
+      h('span', {}, 'Ruler'),
+      h('span', { title: 'Lands' }, 'Lands'),
+      h('span', { title: 'Dice on the board' }, 'Dice'),
+      h('span', { title: 'Largest connected group: that many new dice each turn' }, 'Group'),
+    ),
+    this.list,
+  );
   private rows: Row[] = [];
   constructor(private readonly o: RosterOptions = {}) {}
 
@@ -80,34 +92,31 @@ export class Roster {
         stats = h('div', { class: 'hud-stats' }),
         side = h('div', { class: 'hud-side' }),
         pacts = h('div', { class: 'hud-pacts dw-pass' }),
-        share = h('i', { class: 'hud-share' }),
-        clock = h('span', { class: 'hud-clock' });
-      const el = h(
-        'li',
-        {
-          class: 'hud-row',
-          style: {
-            '--tone': playerCss(i, 4),
-            '--tone-dark': playerCss(i, 1),
-            '--tone-deep': playerCss(i, 2),
-            '--tone-light': playerCss(i, 6),
-          },
-        },
-        crest(i, { scale: 2 }),
-        h('div', { class: 'hud-who' }, h('div', { class: 'hud-line' }, name, kind), stats, clock),
-        side,
-        share,
-        pacts,
-      );
-      return { el, name, kind, stats, side, pacts, share, clock, seen: '' };
+        share = h('i', {}),
+        el = h(
+          'li',
+          { class: 'hud-row' },
+          crest(i),
+          h('div', { class: 'hud-who' }, h('div', { class: 'hud-line' }, name, kind)),
+          side,
+          stats,
+          pacts,
+        );
+      tones(el, i);
+      tones(share, i);
+      return { el, name, kind, stats, side, pacts, share, seen: '' };
     });
     fill(
-      this.el,
+      this.list,
       this.rows.map((r) => r.el),
+    );
+    fill(
+      this.bar,
+      this.rows.map((r) => r.share),
     );
   }
 
-  update(state: GameState, { localPlayer, timer = null, offline, pactTurns = true }: RosterUpdate = {}): void {
+  update(state: GameState, { localPlayer, offline, pactTurns = true }: RosterUpdate = {}): void {
     if (this.rows.length !== state.players.length) this.build(state.players.length);
     this.rows.forEach((row, i) => {
       const p = state.players[i],
@@ -117,11 +126,6 @@ export class Roster {
         off = !!offline?.has(i);
       const pacts = state.allianceState?.alliances.filter((a) => a.player1 === i || a.player2 === i) ?? [],
         propose = !!this.o.onPropose && canPropose(state, localPlayer, i);
-      const clock = current && timer !== null ? `${timer}` : '';
-      if (row.clock.textContent !== clock) {
-        row.clock.textContent = clock;
-        row.clock.classList.toggle('late', timer !== null && timer <= 10);
-      }
       const seen = JSON.stringify([
         p.name,
         p.isAlive,
@@ -147,25 +151,23 @@ export class Roster {
       const kind = you ? 'You' : !p.isHuman && p.personality ? PERSONALITIES[p.personality].label : '';
       row.name.textContent = p.name;
       row.kind.textContent = kind;
-      row.el.title = `${p.name}${kind ? ` (${kind})` : ''}${p.isAlive ? `: ${realm.lands} lands, ${realm.dice} dice, largest connected realm ${realm.largest}` : ' has fallen'}`;
-      row.share.style.setProperty('--share', String(realm.lands / Math.max(1, state.territories.length)));
-      if (!p.isAlive) fill(row.stats, stat('skull', 'Fallen', `${p.name} is out of the match`));
+      row.el.title = `${p.name}${kind ? ` (${kind})` : ''}${p.isAlive ? `: ${realm.lands} lands, ${realm.dice} dice, largest connected group ${realm.largest}` : ' has fallen'}`;
+      row.share.style.flexGrow = String(realm.lands);
+      if (!p.isAlive) fill(row.stats, stat('Fallen', `${p.name} is out of the match`, 'out'));
       else
         fill(
           row.stats,
-          stat('flag', realm.lands, `${realm.lands} lands`),
+          stat(realm.lands, `${realm.lands} lands`),
           h(
             'span',
             {
               class: 'hud-stat',
               title: `${realm.dice} dice on the board${realm.reserve ? `, ${realm.reserve} in reserve` : ''}`,
             },
-            icon('die'),
             h('b', {}, realm.dice),
             realm.reserve > 0 && h('b', { class: 'reserve' }, `+${realm.reserve}`),
           ),
-          stat('link', realm.largest, `Largest connected realm: ${realm.largest} new dice each turn`, 'realm'),
-          off && stat('offline', '', `${p.name} has lost the connection`, 'off'),
+          stat(realm.largest, `Largest connected group: ${realm.largest} new dice each turn`, 'realm'),
         );
       fill(
         row.pacts,
@@ -187,6 +189,7 @@ export class Roster {
       );
       fill(
         row.side,
+        off && h('span', { title: `${p.name} has lost the connection` }, icon('offline', { class: 'off' })),
         propose &&
           button('', {
             icon: 'alliance',

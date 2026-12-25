@@ -1,73 +1,64 @@
 .hud-announcer {
   position: absolute;
-  inset: 24% 0 auto;
+  inset: 36% 0 auto var(--rail, 0);
   display: grid;
-  justify-items: center;
 }
 #ui .hud-announcer * {
   pointer-events: none;
 }
+/* a band in the colour of a ruler, right across the board */
 .hud-band {
-  --cloth: 1.5;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
   gap: calc(var(--px) * 12);
-  min-width: calc(var(--px) * 330);
-  max-width: 94%;
-  padding: calc(var(--px) * 6) calc(var(--px) * 6) 0;
+  min-height: calc(var(--px) * 66);
+  padding: calc(var(--px) * 6) calc(var(--px) * 12) calc(var(--px) * 9);
+  background: var(--tone-deep);
+  box-shadow:
+    inset 0 var(--px) 0 var(--ink),
+    inset 0 calc(var(--px) * 2) 0 var(--tone-light),
+    inset 0 calc(var(--px) * -1) 0 var(--ink),
+    inset 0 calc(var(--px) * -4) 0 var(--tone-dark);
   animation: hud-sweep 1500ms both;
 }
 .hud-band > div {
-  text-align: center;
   min-width: 0;
 }
 .hud-band strong {
   display: block;
-  font: 400 calc(var(--px) * 43) / 0.8 var(--font-title);
-  color: #ffe07a;
-  text-shadow: 0 calc(var(--px) * 2) 0 var(--ink);
+  font: 700 calc(var(--px) * 33) / 1 var(--font-label);
+  color: #fff;
+  text-shadow: 0 calc(var(--px) * 2) 0 var(--tone-dark);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: calc(var(--px) * 2) calc(var(--px) * 4) 0;
 }
 .hud-band span {
-  color: var(--text);
-  text-shadow: 0 var(--px) 0 var(--ink);
+  color: var(--tone-light);
 }
 .hud-band.small {
-  --cloth: 1;
-  min-width: calc(var(--px) * 220);
+  min-height: calc(var(--px) * 44);
   gap: calc(var(--px) * 8);
-  animation: hud-sweep 1900ms both;
+  animation-duration: 1900ms;
 }
 .hud-band.small strong {
-  font: 500 calc(var(--px) * 16.5) / 1.2 var(--font-label);
-  padding: calc(var(--px) * 6) 0 0;
+  font-size: calc(var(--px) * 22);
 }
-.hud-band.small {
-  padding-top: calc(var(--px) * 5);
-}
-/* unrolls from the middle, hangs, and is rolled up again */
 @keyframes hud-sweep {
   0% {
-    clip-path: inset(0 50%);
-    translate: 0 calc(var(--px) * 10);
+    clip-path: inset(50% 0);
     animation-timing-function: steps(8);
   }
-  14% {
+  12% {
     clip-path: inset(0 0);
-    translate: 0 0;
   }
-  84% {
+  86% {
     clip-path: inset(0 0);
-    translate: 0 0;
     animation-timing-function: steps(6);
   }
   100% {
-    clip-path: inset(0 50%);
-    translate: 0 calc(var(--px) * -8);
+    clip-path: inset(50% 0);
   }
 }
 .calm #ui .hud-band {

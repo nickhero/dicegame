@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BattleAnimationData } from '../../src/controllers/GameController';
 import { Actions } from '../../src/ui/hud/actions';
 import { Announcer } from '../../src/ui/hud/announcer';
 import { BattleBanner, verdictText } from '../../src/ui/hud/battleBanner';
@@ -85,14 +86,13 @@ describe('roster', () => {
     last.players[2].isAlive = false;
     expect(count(last, 0)).toBe(0);
   });
-  it('tells who fell, who is gone and how much time is left', () => {
+  it('tells who fell and who is gone', () => {
     const s = state(),
       r = new Roster();
     s.players[2].isAlive = false;
-    r.update(s, { localPlayer: 0, timer: 8, offline: new Set([1]) });
+    r.update(s, { localPlayer: 0, offline: new Set([1]) });
     expect(rows(r)[2].textContent).toContain('Fallen');
     expect(rows(r)[1].classList.contains('offline')).toBe(true);
-    expect(rows(r)[0].querySelector('.hud-clock.late')!.textContent).toBe('8');
   });
 });
 
@@ -118,6 +118,25 @@ describe('banner of a fight', () => {
     expect(b.el.querySelector('.hud-stamp')!.textContent).toBe('');
     b.hide();
     expect(b.el.hidden).toBe(true);
+  });
+  it('tells the result of a fight that is cut short', () => {
+    const b = new BattleBanner(),
+      data = { attackerTotal: 14, defenderTotal: 9, attackerWon: false } as BattleAnimationData;
+    b.begin({ name: 'Ada', player: 0 }, { name: 'Bo', player: 1 }, { local: 0 });
+    b.onBeat({ type: 'start', data });
+    b.onBeat({ type: 'die', side: 'attacker', value: 6, sum: 6 });
+    b.onBeat({ type: 'end' });
+    expect([total(b, 'attacker'), total(b, 'defender')]).toEqual(['14', '9']);
+    expect(b.el.querySelector('.hud-stamp')!.textContent).toBe('Defeat!');
+  });
+  it('hangs over the tray, or stands where the page puts it', () => {
+    const b = new BattleBanner();
+    b.hang({ x: 312.4, y: 80.6 });
+    expect(b.el.classList.contains('tray')).toBe(true);
+    expect([b.el.style.left, b.el.style.top]).toEqual(['312px', '81px']);
+    b.hang(null);
+    expect(b.el.classList.contains('tray')).toBe(false);
+    expect(b.el.style.left).toBe('');
   });
   it('tells the end from the side of the player', () => {
     expect(
@@ -249,13 +268,11 @@ describe('cards over the land', () => {
     [1, 1],
   ]);
   s.territories[1].powerUp = 'shield';
-  it('tells all about a land', () => {
+  it('tells what the board does not show: the name, the ruler, what lies there', () => {
     const own = landCard({ state: s, id: 0, name: 'Ashford', visible: true, player: 0 }).textContent!,
       foe = landCard({ state: s, id: 1, name: 'Merewick', visible: true, player: 0 }).textContent!;
-    for (const t of ['Ashford', 'Your land', '4 dice', '1 neighbour, 1 hostile']) expect(own).toContain(t);
-    for (const t of ['AI 1', '2 dice', '2 neighbours, 1 hostile', 'Shield Adds +3 to defender total'])
-      expect(foe).toContain(t);
-    expect(landCard({ state: s, id: 2, name: 'Tarnholt', visible: true }).textContent).toContain('1 die');
+    expect(own).toBe('AshfordYour land');
+    for (const t of ['Merewick', 'AI 1', 'Shield Adds +3 to defender total']) expect(foe).toContain(t);
   });
   it('shows the odds of an attack', () => {
     const odds = oddsOf(s, 0, 1),
@@ -265,7 +282,7 @@ describe('cards over the land', () => {
         name: 'Merewick',
         visible: true,
         player: 0,
-        attack: { from: 0, odds },
+        odds,
       }).textContent!;
     expect(t).toContain(`${odds.percent}%`);
     expect(t).toContain(odds.word);
@@ -275,13 +292,11 @@ describe('cards over the land', () => {
     const t = landCard({ state: s, id: 1, name: 'Merewick', visible: false, player: 0 }).textContent;
     expect(t).toBe('MerewickHidden in the fog');
   });
-  it('finds a place beside the land, inside the window, off the other targets', () => {
+  it('finds a place beside the land, inside the window', () => {
     const free = { left: 100, top: 50, right: 1000, bottom: 600 },
       size = { w: 200, h: 100 };
     expect(besidePoint({ x: 400, y: 300 }, size, 20, free)).toEqual({ x: 20, y: -50 });
     expect(besidePoint({ x: 900, y: 300 }, size, 20, free)).toEqual({ x: -220, y: -50 });
-    const off = besidePoint({ x: 400, y: 300 }, size, 20, free, [{ x: 500, y: 300 }]);
-    expect(off).toEqual({ x: -220, y: -50 });
     expect(keepInside({ x: 0, y: 900 }, size, free)).toEqual({ x: 100, y: 500 });
   });
   it('asks what to do with a power-up', () => {
@@ -336,6 +351,7 @@ describe('frame of the board', () => {
         pause: vi.fn(),
         speed: vi.fn(),
         mute: vi.fn(),
+        look: vi.fn(),
         help: vi.fn(),
         settings: vi.fn(),
         restart: vi.fn(),
@@ -350,10 +366,12 @@ describe('frame of the board', () => {
         paused: false,
         speed: 'normal' as const,
         muted: false,
+        look: 'map' as const,
         canSurrender: true,
       };
     t.update(base);
     expect(titles()).toEqual([
+      'Show the 3D world (V)',
       'Speed: Normal (1, 2, 3)',
       'Sound off (M)',
       'Help (H)',
@@ -364,10 +382,21 @@ describe('frame of the board', () => {
     ]);
     click(t.el, 'Leave');
     expect(on.exit).toHaveBeenCalled();
+    t.el.querySelector<HTMLButtonElement>('[title^="Show the 3D"]')!.click();
+    expect(on.look).toHaveBeenCalled();
+    t.update({ ...base, look: 'diorama' });
+    expect(titles()[0]).toBe('Show the 2D map (V)');
     t.update({ ...base, spectator: true, canSurrender: null });
     expect(titles()[0]).toBe('Pause (Space)');
     t.update({ ...base, online: true, canSurrender: false });
-    expect(titles()).toEqual(['Sound off (M)', 'Help (H)', 'Settings', 'Surrender (S)', 'Leave the match (Esc)']);
+    expect(titles()).toEqual([
+      'Show the 3D world (V)',
+      'Sound off (M)',
+      'Help (H)',
+      'Settings',
+      'Surrender (S)',
+      'Leave the match (Esc)',
+    ]);
     t.connection('disconnected');
     expect(t.el.textContent).toContain('Disconnected');
   });

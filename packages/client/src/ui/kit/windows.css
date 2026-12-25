@@ -7,7 +7,7 @@
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: calc(var(--px) * 10);
-  background: rgb(9 7 24 / 0.62);
+  background: rgb(7 11 26 / 0.66);
   animation: dw-veil 140ms steps(4);
 }
 @keyframes dw-veil {
@@ -22,7 +22,6 @@
   max-width: 100%;
   max-height: 100%;
   outline: none;
-  box-shadow: 0 calc(var(--px) * 6) 0 rgb(7 7 15 / 0.55);
   animation: dw-drop 260ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .dw-window.wide {
@@ -54,7 +53,7 @@
   min-height: calc(var(--px) * 24);
   padding: 0 calc(var(--px) * 24) calc(var(--px) * 9);
   margin-bottom: calc(var(--px) * 5);
-  color: var(--gold);
+  color: var(--text);
   text-align: center;
   background: var(--pic-flourish) 50% 100% / calc(var(--px) * 48) no-repeat;
 }
@@ -109,25 +108,25 @@
   display: flex;
   align-items: center;
   gap: calc(var(--px) * 6);
-  min-height: calc(var(--px) * 28);
+  min-height: calc(var(--px) * 24);
   max-width: 100%;
-  padding: calc(var(--px) * 4) calc(var(--px) * 18) calc(var(--px) * 8);
+  padding: calc(var(--px) * 4) calc(var(--px) * 12) calc(var(--px) * 6);
   border: 0 solid transparent;
-  border-image: var(--ribbon) 13 14 13 14 fill / calc(var(--px) * 13) calc(var(--px) * 14) / 0 stretch;
-  text-shadow: 0 var(--px) 0 rgb(7 7 15 / 0.75);
+  border-image: var(--note) 8 fill / calc(var(--px) * 8) / 0 stretch;
+  text-shadow: 0 var(--px) 0 rgb(7 11 26 / 0.75);
   animation: dw-ribbon 220ms steps(7);
 }
 .dw-toast.info {
-  --ribbon: var(--frame-ribbon-info);
+  --note: var(--frame-note-info);
 }
 .dw-toast.success {
-  --ribbon: var(--frame-ribbon-success);
+  --note: var(--frame-note-success);
 }
 .dw-toast.warning {
-  --ribbon: var(--frame-ribbon-warning);
+  --note: var(--frame-note-warning);
 }
 .dw-toast.error {
-  --ribbon: var(--frame-ribbon-error);
+  --note: var(--frame-note-error);
 }
 @keyframes dw-ribbon {
   from {
@@ -145,12 +144,13 @@
   z-index: 70;
   max-width: calc(var(--px) * 190);
   padding: calc(var(--px) * 3) calc(var(--px) * 6) calc(var(--px) * 4);
-  color: var(--paper-ink);
-  background: var(--paper);
+  color: #141d36;
+  background: var(--text);
   box-shadow:
-    0 0 0 var(--px) #5f4f5d,
-    0 0 0 calc(var(--px) * 2) var(--ink),
-    0 calc(var(--px) * 4) 0 rgb(7 7 15 / 0.5);
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 var(--px) 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink);
   pointer-events: none !important;
   animation: dw-tip 90ms steps(3);
 }

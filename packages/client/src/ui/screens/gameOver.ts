@@ -122,7 +122,6 @@ export const gameOverScreen: ScreenFactory<'gameOver'> = (app, data) => {
     story?.el,
     honours.shelf,
     foot,
-    honours.stage,
   );
   const skip = () => {
     if (ceremony.running) {

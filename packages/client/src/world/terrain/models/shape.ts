@@ -38,29 +38,3 @@ export function stone(
     },
   });
 }
-
-/** A block of layered rock: a prism with broken corners, wider at its foot. */
-export function crag(
-  s: Sculpt,
-  ramp: RampName,
-  w: number,
-  h: number,
-  sides: number,
-  seed: number,
-  at: [number, number, number] = [0, 0, 0],
-  bias = 0,
-): Sculpt {
-  return s.add(new THREE.CylinderGeometry(w * 0.4, w * 0.5, h, sides, 2), {
-    ramp,
-    bias,
-    at: [at[0], at[1] + h / 2, at[2]],
-    rot: [0, seed * 1.9, 0],
-    bend: (v) => {
-      const a = Math.atan2(v.z, v.x),
-        k = 1 + (noise2(Math.cos(a) * 1.6 + seed * 5, Math.sin(a) * 1.6 + (v.y * 2.2) / h + seed, seed) - 0.5) * 0.7;
-      v.x *= k;
-      v.z *= k;
-      if (v.y > 0) v.y += (noise2(v.x * 5 + seed, v.z * 5, seed) - 0.5) * h * 0.18;
-    },
-  });
-}

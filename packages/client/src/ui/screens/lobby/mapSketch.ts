@@ -12,10 +12,8 @@ export const SHAPE_NAMES: Record<string, string> = {
   islands: 'Islands',
 };
 const cache = new Map<string, string>();
-const bone = (s: number) => rampCss('bone', s),
-  wood = (s: number) => rampCss('wood', s);
 
-/** What a cartographer drew after hearing of the land: its shape and roughly how many realms it has. Not the real map, that one is dealt when the match starts. */
+/** A land in small, drawn like the map: its shape and roughly how many tiles it has. Not the real one, that is dealt when the match starts. */
 export function mapSketch(o: {
   shape: string;
   lands: number;
@@ -95,38 +93,30 @@ function draw({
     });
     return best;
   };
+  const gap = Math.max(1, Math.round(w / 60)),
+    whose = Int16Array.from({ length: w * height }, (_, k) => {
+      const x = k % w,
+        y = Math.floor(k / w);
+      return land(x, y) ? realm(x, y) : -1;
+    }),
+    at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= height ? -1 : whose[y * w + x]);
+  /** A tile stays back from its neighbours and has cut corners. */
+  const tile = (x: number, y: number): boolean => {
+    const id = at(x, y);
+    if (id < 0) return false;
+    for (let j = 0; j <= gap; j++) for (let i = 0; i <= gap; i++) if (at(x + i, y + j) !== id && (i || j)) return false;
+    return at(x - 1, y) === id || at(x, y - 1) === id;
+  };
   return picture(w, height, (b) => {
     for (let y = 0; y < height; y++)
       for (let x = 0; x < w; x++) {
-        const here = land(x, y),
-          near = land(x - 1, y) || land(x + 1, y) || land(x, y - 1) || land(x, y + 1);
-        if (here) {
-          const coast = !land(x - 1, y) || !land(x + 1, y) || !land(x, y - 1) || !land(x, y + 1),
-            mine = realm(x, y),
-            border = realm(x + 1, y) !== mine || realm(x, y + 1) !== mine;
-          b.px(
-            x,
-            y,
-            coast
-              ? wood(1)
-              : border
-                ? (x + y) % 3
-                  ? wood(4)
-                  : wood(6)
-                : grain(mine, 3, 7) > 0.66
-                  ? rampCss('sand', 5)
-                  : grain(mine, 3, 7) > 0.33
-                    ? rampCss('meadow', 6)
-                    : rampCss('sand', 4),
-          );
-        } else if (near) b.px(x, y, bone(2));
-        else if (y % 5 === 2 && (x + (y % 10) * 2) % 11 < 3 && grain(x >> 2, y, 13) > 0.35)
-          b.px(x, y, rampCss('water', 5));
+        if (tile(x, y)) {
+          const tone = grain(at(x, y), 3, 7) > 0.5 ? 6 : 5;
+          b.px(x, y, rampCss('slate', !tile(x, y - 1) ? 7 : !tile(x, y + 1) ? tone - 2 : tone));
+        } else if (
+          [-2, -1, 0, 1, 2].some((i) => [-2, -1, 0, 1, 2].some((j) => i * i + j * j < 6 && at(x + i, y + j) >= 0))
+        )
+          b.px(x, y, rampCss('ink', 1));
       }
-    // hills and towers where a realm has room for them
-    seeds.forEach(([x, y], i) => {
-      if (i % 3 || !land(x - 2, y) || !land(x + 2, y) || !land(x, y + 2)) return;
-      b.art(i % 2 ? ['..#..', '.###.', '##.##'] : ['#.#', '###', '#.#'], { '#': wood(2) }, x - (i % 2 ? 2 : 1), y - 1);
-    });
   });
 }

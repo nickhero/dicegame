@@ -75,7 +75,7 @@ export function labelSpots(
         v0: me.v + at[1] - halfH * px,
         v1: me.v + at[1] + halfH * px,
       };
-      let bad = k * 0.004;
+      let bad = k * 0.012;
       for (let j = 0; j < seen.length; j++)
         if (j !== i && all[j].dice) bad += shared(b, seen[j].box) * (seen[j].near > me.near ? 2 : 1);
       for (const p of placed) bad += shared(b, p) * 2;

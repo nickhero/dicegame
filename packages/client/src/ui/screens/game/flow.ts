@@ -31,6 +31,8 @@ export interface Fighters {
   attacker: { name: string; player: number };
   defender: { name: string; player: number };
   spotlight: boolean;
+  /** Where it happens. */
+  lands: readonly [from: number, to: number];
 }
 
 /** What the flow needs from the board and the interface. */
@@ -229,7 +231,12 @@ export class MatchFlow {
       const spotlight = mine && port.cinematic(),
         fighter = (player: number) => ({ player, name: before.players[player]?.name ?? '?' });
       this.fighting = true;
-      port.battleBegan({ attacker: fighter(attacker), defender: fighter(defender), spotlight });
+      port.battleBegan({
+        attacker: fighter(attacker),
+        defender: fighter(defender),
+        spotlight,
+        lands: [b.attackerId, b.defenderId],
+      });
       try {
         await port.board.battle(b, {
           speed,

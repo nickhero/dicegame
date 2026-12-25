@@ -36,10 +36,8 @@ const MAX = 48;
 const GLSL = /* glsl */ `
 flat in vec4 vKind; flat in vec3 vA; flat in vec3 vB;
 float grain(vec2 p, float n) { return vnoise(floor(p * n) / n * 7. + vKind.z * 31.); }
-/** How many pixels a point lies inside a rectangle whose corners are cut in three steps, given the pixels to its sides. Below 0 = outside. */
-float depthIn(vec2 rest) {
-  float in_ = min(rest.x, rest.y); for (int i = 0; i < 3; i++) { vec2 cut = vec2(float(3 - i), float(i + 1)) * 9.; in_ = min(in_, max(rest.x - cut.x, rest.y - cut.y)); }
-  return in_;
+/** How many pixels a point lies inside a rectangle with round corners, given the pixels to its sides. Below 0 = outside. */
+float depthIn(vec2 rest) { const float R = 11.; vec2 c = max(R - rest, 0.); return floor(c.x > 0. && c.y > 0. ? R - length(c) + .5 : min(rest.x, rest.y));
 }`;
 
 /** One quad per spell; all colours have hard steps, light that fades does so in a dither. */
@@ -73,13 +71,12 @@ if (kind == 0) {
   float w = (1. - t) * (1. - t * .4), y = vUv.y; if (abs(q.x) > w) discard; float core = step(abs(q.x), w * .45), streak = step(.5, vnoise(vec2(floor(q.x * 9.) * 3.1, y * 5. - uTime * 6.)));
   float f = (1. - y) * (.55 + .45 * core) + streak * .15; if (dith > f * power * 1.3) discard; c = core > .5 ? vA * .7 + .75 : vA * 1.1; solid = .85;
 } else if (kind == 6) {
-  // a frame of hewn blocks in whole pixels: its corners are three steps, its light comes from above
-  vec2 px = floor(q / fwidth(q)), rest = floor(1. / fwidth(q)) - abs(px + .5); float in_ = depthIn(rest); if (in_ < 0. || dith > power * (in_ < 9. ? 1. : 1.3)) discard;
-  vec3 own = dot(q, vec2(cos(vKind.z), sin(vKind.z))) < 0. ? vA : vB; bool joint = mod((rest.x < rest.y ? px.y : px.x) + 8., 16.) < 1.;
-  bool lit = rest.x < rest.y ? q.x < 0. : q.y > 0.;
-  if (in_ < 1. || (in_ >= 8. && in_ < 9.)) { c = vec3(.03, .025, .06); solid = 1.; }
-  else if (in_ < 8.) { float face = in_ < 3. ? (lit ? 1.3 : .72) : in_ < 6. ? 1. : (lit ? .5 : 1.12); c = own * (joint ? .28 : face) + (in_ < 3. && lit && !joint ? .16 : 0.); solid = 1.; }
-  else { c = own * .05 + vec3(.022, .018, .05); solid = in_ < 13. ? .92 : .8; }
+  // a tray in whole pixels: round corners, a rim in the colours of both sides, dark inside
+  vec2 px = floor(q / fwidth(q)), rest = floor(1. / fwidth(q)) - abs(px + .5); float in_ = depthIn(rest); if (in_ < 0. || dith > power * 1.3) discard;
+  vec3 own = dot(q, vec2(cos(vKind.z), sin(vKind.z))) < 0. ? vA : vB; solid = 1.;
+  if (in_ < 1. || (in_ >= 4. && in_ < 5.)) c = vec3(.02, .03, .08);
+  else if (in_ < 4.) c = own * (q.y > 0. && rest.y < rest.x && in_ < 2. ? 1.35 : 1.);
+  else { c = own * .07 + vec3(.03, .045, .11); if (rest.y < 9. && q.y > 0.) c *= .6; solid = .97; }
 } else if (kind == 8) {
   vec2 g = q; g.y += t * t * .38; float rr = length(g), aa = atan(g.y, g.x), out_ = 1. - pow(1. - t, 2.6); bool hit = false;
   for (int j = 0; j < 3; j++) {

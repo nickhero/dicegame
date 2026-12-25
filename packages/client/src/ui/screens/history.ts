@@ -29,11 +29,7 @@ export const historyScreen: ScreenFactory<'history'> = (app, { fromLobby, tab: w
   /** Paging of the open tab: what the arrow keys do too. */
   let turn: { back?: () => void; on?: () => void } = {};
 
-  const put = (el: HTMLElement, look: 'parchment' | 'plain' = 'plain') => {
-    sheet.classList.toggle('parchment', look === 'parchment');
-    sheet.classList.toggle('plain', look === 'plain');
-    fill(sheet, el);
-  };
+  const put = (el: HTMLElement) => fill(sheet, el);
   const setPaging = (at: number, last: number | null, go: (page: number) => void) => {
     const more = last === null || at < last;
     turn = { back: at > 0 ? () => go(at - 1) : undefined, on: more ? () => go(at + 1) : undefined };
@@ -75,7 +71,6 @@ export const historyScreen: ScreenFactory<'history'> = (app, { fromLobby, tab: w
           show();
         },
       })),
-      'parchment',
     );
     setPaging(pages.local, last, (p) => {
       pages.local = p;
@@ -167,7 +162,6 @@ export const historyScreen: ScreenFactory<'history'> = (app, { fromLobby, tab: w
               }
             },
           })),
-          'parchment',
         );
         setPaging(pages.online, found.length > ROWS ? Infinity : pages.online, (p) => {
           pages.online = p;

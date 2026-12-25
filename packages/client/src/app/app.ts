@@ -33,6 +33,7 @@ export class App {
     this.settings.on((s) => {
       for (const bus of ['master', 'music', 'effects', 'ambience'] as const) audio.setVolume(bus, s.volumes[bus]);
       audio.setMuted(s.muted);
+      if (s.look !== this.world.look) void this.relook();
       this.world.setQuality(s.quality, s.calm);
       document.documentElement.classList.toggle('calm', s.calm);
     });
@@ -85,6 +86,16 @@ export class App {
     } finally {
       if (wipe || GRADE.uWipe.value > 0) void this.fade(0);
     }
+  }
+
+  /** The open board is built anew in the other look, behind a short wipe. */
+  private async relook(): Promise<void> {
+    const { world, settings } = this;
+    if (world.isOpen && GRADE.uWipe.value === 0) {
+      await this.fade(1, 0.16);
+      world.setLook(settings.get().look);
+      await this.fade(0, 0.3);
+    } else world.setLook(settings.get().look);
   }
 
   /** 0 = open, 1 = closed. */

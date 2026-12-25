@@ -13,7 +13,7 @@ export interface ControlOrders {
 /** A press that moves less than this many CSS px is a click. */
 const SLOP = 5;
 
-/** Wheel, pinch, right or middle button and two fingers on the canvas. Left button and single taps belong to the board. */
+/** Moves the view like a map on a table: pull it with any button or a finger, wheel and pinch come nearer. A press that does not move belongs to the board. */
 export class ViewControls {
   dragged = false;
   private readonly fingers = new Map<number, { x: number; y: number }>();
@@ -75,6 +75,10 @@ export class ViewControls {
   dispose(): void {
     this.listen(false);
   }
+  /** The view is in the hand right now. */
+  get pulling(): boolean {
+    return this.dragged && (this.hand !== null || this.fingers.size > 0);
+  }
 
   private part(x: number, y: number): [number, number] {
     const b = this.canvas.getBoundingClientRect();
@@ -86,12 +90,11 @@ export class ViewControls {
       if (!this.fingers.size) this.dragged = false;
       this.fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (this.fingers.size > 1) this.dragged = true;
+      else this.hand = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false };
       return;
     }
     this.dragged = false;
-    if (e.button !== 1 && e.button !== 2) return;
     this.hand = { id: e.pointerId, x: e.clientX, y: e.clientY, far: false };
-    this.canvas.setPointerCapture(e.pointerId);
   }
 
   private move(e: PointerEvent): void {
@@ -101,7 +104,8 @@ export class ViewControls {
       const before = [...this.fingers.values()].slice(0, 2).map((f) => ({ ...f }));
       finger.x = e.clientX;
       finger.y = e.clientY;
-      if (before.length < 2 || !this.on.open()) return;
+      if (before.length < 2) return this.pull(e, box);
+      if (!this.on.open()) return;
       const now = [...this.fingers.values()].slice(0, 2);
       const mid = (p: typeof now) => ({
           x: (p[0].x + p[1].x) / 2,
@@ -114,10 +118,14 @@ export class ViewControls {
       this.on.pan((b.x - a.x) / box.width, (b.y - a.y) / box.height);
       return;
     }
+    this.pull(e, box);
+  }
+  private pull(e: PointerEvent, box: DOMRect): void {
     const h = this.hand;
     if (!h || h.id !== e.pointerId) return;
     if (!h.far) {
       if (Math.hypot(e.clientX - h.x, e.clientY - h.y) < SLOP) return;
+      this.canvas.setPointerCapture(e.pointerId);
       h.far = this.dragged = true;
       h.x = e.clientX;
       h.y = e.clientY;

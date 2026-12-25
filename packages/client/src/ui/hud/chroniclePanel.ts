@@ -7,7 +7,7 @@ const KEY = 'dicewars_chronicle';
 const WHISPERS = 4;
 
 /**
- * The chronicle in its corner. Closed, only the latest lines float over the sea and fade; open, everything can be read.
+ * What has happened. Open, everything can be read; closed, only the latest lines.
  * Online the field for messages belongs to it.
  */
 export class ChroniclePanel {
@@ -25,7 +25,9 @@ export class ChroniclePanel {
   readonly el: HTMLElement;
   open = false;
 
-  constructor(o: { onChat?: (text: string) => void } = {}) {
+  constructor(
+    o: { onChat?: (text: string) => void; seed?: number; /** Unless the player has decided. */ open?: boolean } = {},
+  ) {
     this.chat = o.onChat ? new ChatField(o.onChat) : null;
     const say =
       this.chat &&
@@ -41,13 +43,20 @@ export class ChroniclePanel {
       this.whispers,
       this.log.el,
       this.chat?.el,
-      h('div', { class: 'hud-chronicle-foot dw-pass' }, this.toggleButton, say),
+      h(
+        'div',
+        { class: 'hud-chronicle-foot dw-pass' },
+        this.toggleButton,
+        say,
+        o.seed !== undefined && h('small', { class: 'hud-seed' }, `Seed: ${o.seed}`),
+      ),
     );
-    let was = false;
+    let was = !!o.open;
     try {
-      was = localStorage.getItem(KEY) === '1';
+      const kept = localStorage.getItem(KEY);
+      if (kept) was = kept === '1';
     } catch {
-      /* closed then */
+      /* as it comes */
     }
     this.set(was);
   }

@@ -73,6 +73,7 @@ export class Tower {
     readonly id: number,
     readonly base: THREE.Vector3,
     /** Size of its dice, 1 = `DIE`. */ readonly size = 1,
+    /** On the flat board all dice of a land are one token: they come and go at its seat. */ readonly flat = false,
   ) {
     this.dice = Array.from({ length: 8 }, (_, i) => newDie(0, (i % 2) + (i > 3 ? 2 : 0)));
   }
@@ -132,11 +133,22 @@ export class Tower {
   gleam(delay = 0): void {
     this.gleamAt = -delay;
   }
+  /** Dice that lie here and are not in the air. */
+  get resting(): number {
+    let n = this.count;
+    for (let i = 0; i < this.count; i++) if (this.flights[i] && !this.flights[i]!.landed) n--;
+    return n;
+  }
+  airborne(i: number): boolean {
+    const f = this.flights[i];
+    return f !== null && !f.landed && f.t >= 0;
+  }
   get busy(): boolean {
     for (let i = 0; i < this.count; i++) if (this.flights[i]) return true;
     return false;
   }
   get height(): number {
+    if (this.flat) return 0.3;
     return (Math.min(4, Math.max(1, this.count)) + (this.crown > 0 ? 0.6 : 0)) * DIE * this.size + this.lift;
   }
   /** Height of one of its two halves (0, 1), without dice that are still in the air. */
@@ -175,7 +187,8 @@ export class Tower {
     for (let i = 0; i < this.count; i++) {
       const d = this.dice[i],
         h = (i % 4) + 0.5;
-      restPose(this.id, i, this.split, REST);
+      restPose(this.id, i, this.flat ? 0 : this.split, REST);
+      if (this.flat) REST.p.set(0, DIE / 2, 0);
       const bend = (h / 4) ** 2;
       d.p.set(
         this.base.x + REST.p.x * size + this.leanX * bend + shiver * bend,

@@ -16,11 +16,11 @@
   column-gap: calc(var(--px) * 5);
   min-width: 0;
   padding: calc(var(--px) * 5) calc(var(--px) * 6);
-  background: linear-gradient(var(--tone-deep) 50%, var(--tone-dark) 50%);
+  background: var(--tone-deep);
   box-shadow:
     inset 0 0 0 var(--px) var(--ink),
-    inset 0 0 0 calc(var(--px) * 2) #bf7a32,
-    inset 0 calc(var(--px) * 2) 0 0 #f8d057;
+    inset 0 calc(var(--px) * 2) 0 var(--tone-light),
+    inset 0 calc(var(--px) * -4) 0 var(--tone-dark);
   transition: filter 200ms steps(3);
 }
 .hud-fighter-side.attacker {
@@ -36,7 +36,7 @@
 .hud-fighter {
   grid-area: name;
   font: 500 calc(var(--px) * 13.75) / 1.15 var(--font-label);
-  color: var(--tone-light);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -46,7 +46,7 @@
   min-width: calc(var(--px) * 32);
   text-align: center;
   font: 700 calc(var(--px) * 33) / 1 var(--font-label);
-  color: #fffdf0;
+  color: var(--text);
   text-shadow: 0 calc(var(--px) * 2) 0 var(--ink);
 }
 .hud-total.bump {
@@ -96,7 +96,7 @@
   box-shadow: inset 0 0 0 var(--px) #4a83d2;
 }
 .hud-chip.charge {
-  color: #ffe07a;
+  color: var(--gold);
   box-shadow: inset 0 0 0 var(--px) #f3782f;
 }
 .hud-versus {
@@ -104,11 +104,11 @@
   place-items: center;
   width: calc(var(--px) * 32);
   margin: calc(var(--px) * 3) calc(var(--px) * -1);
-  color: #f3f5ea;
+  color: var(--text);
   background: var(--night);
   box-shadow:
     inset 0 0 0 var(--px) var(--ink),
-    inset 0 0 0 calc(var(--px) * 2) #8f5030;
+    inset 0 0 0 calc(var(--px) * 2) var(--line);
 }
 .hud-battle.won > .defender,
 .hud-battle.lost > .attacker {
@@ -122,7 +122,7 @@
   z-index: 2;
   visibility: hidden;
   padding: calc(var(--px) * 2) calc(var(--px) * 14) calc(var(--px) * 5);
-  font: 400 calc(var(--px) * 21.5) / 1 var(--font-title);
+  font: 700 calc(var(--px) * 22) / 1 var(--font-label);
   white-space: nowrap;
   background: var(--ink);
 }
@@ -131,8 +131,8 @@
   animation: hud-stamp 200ms steps(5);
 }
 .hud-stamp.good {
-  color: #ffe07a;
-  box-shadow: inset 0 0 0 var(--px) #e4a83c;
+  color: var(--gold);
+  box-shadow: inset 0 0 0 var(--px) var(--gold);
 }
 .hud-stamp.bad {
   color: #f9b08a;
@@ -149,29 +149,84 @@
   min-width: calc(var(--px) * 26);
   font: 400 calc(var(--px) * 27) / 1 var(--font-text);
 }
-.hud-battle.small {
-  width: calc(var(--px) * 270);
+/* the head of the tray in which the dice roll: they are there to be seen, so only the totals are told */
+.hud-battle.tray {
+  position: absolute;
+  transform: translate(-50%, calc(-100% + var(--px) * 4));
+  width: calc(var(--px) * 252);
 }
-.small .hud-fighter-side {
-  grid-template-rows: auto;
-  padding-block: calc(var(--px) * 3);
+:is(.tray, .small) .hud-fighter-side > .dw-crest {
+  --crest-scale: 1 !important;
 }
-.small .attacker {
-  grid-template-areas: 'crest name total';
-}
-.small .defender {
-  grid-template-areas: 'total name crest';
-}
-.small .hud-dice {
+:is(.tray, .small) .hud-dice {
   display: none;
 }
-.small .hud-total {
-  min-width: calc(var(--px) * 24);
+.tray .hud-fighter-side {
+  padding: calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 5);
+}
+.tray .attacker {
+  grid-template: 'crest name total' auto / auto minmax(0, 1fr) auto;
+}
+.tray .defender {
+  grid-template: 'total name crest' auto / auto minmax(0, 1fr) auto;
+}
+.tray .hud-total {
+  min-width: calc(var(--px) * 26);
   font-size: calc(var(--px) * 22);
 }
-.small .hud-stamp {
-  font: 500 calc(var(--px) * 16.5) / 1 var(--font-label);
+.tray .hud-versus {
+  width: calc(var(--px) * 20);
+  margin-block: 0;
+}
+.tray .hud-versus > .dw-icon {
+  --icon-scale: 1 !important;
+}
+.tray .hud-stamp {
+  bottom: auto;
+  top: calc(100% + var(--px) * 16);
+}
+.tray .hud-bonus {
   bottom: calc(var(--px) * -17);
+}
+
+/* in the rail: two lines */
+.hud-battle.small {
+  position: absolute;
+  inset: auto 0 0;
+  width: auto;
+  grid-template-columns: minmax(0, 1fr);
+  animation: none;
+}
+.small .hud-versus,
+.small .hud-stamp {
+  display: none;
+}
+.small .hud-fighter-side {
+  height: calc(var(--px) * 21);
+  padding: 0 calc(var(--px) * 8);
+  text-align: left;
+  background: linear-gradient(var(--tone-light), var(--tone-light)) 0 0 / calc(var(--px) * 3) 100% no-repeat
+    var(--tone-dark);
+  box-shadow: 0 calc(var(--px) * -1) 0 var(--ink);
+}
+.small :is(.attacker, .defender) {
+  grid-template: 'crest name bonus total' auto / auto minmax(0, 1fr) auto auto;
+}
+.small .hud-total {
+  min-width: calc(var(--px) * 18);
+  text-align: right;
+  font: 400 calc(var(--px) * 13.5) / 1 var(--font-text);
+  text-shadow: none;
+}
+.small .hud-bonus {
+  position: static;
+  grid-area: bonus;
+}
+.small .hud-chip {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
 }
 @keyframes hud-bump {
   from {

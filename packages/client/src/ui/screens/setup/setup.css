@@ -142,19 +142,18 @@
     var(--px) 0 0 var(--ink),
     calc(var(--px) * -1) 0 0 var(--ink),
     0 calc(var(--px) * -1) 0 var(--ink),
-    0 calc(var(--px) * 3) 0 rgb(7 7 15 / 0.55);
+    0 calc(var(--px) * 3) 0 rgb(7 11 26 / 0.55);
 }
 .setup-title > * {
   pointer-events: none !important;
 }
 .setup-title > h2 {
-  font: 400 calc(var(--px) * 21.5) / 1 var(--font-title);
-  color: #feec8c;
+  font: 600 calc(var(--px) * 22) / 1 var(--font-label);
   min-height: 1em;
   text-wrap: balance;
 }
 .setup.vast .setup-title > h2 {
-  font-size: calc(var(--px) * 43);
+  font-size: calc(var(--px) * 33);
 }
 .setup-title.new {
   animation: setup-name 360ms steps(8);
@@ -207,7 +206,7 @@
   opacity: 0;
 }
 
-/* a high window: the board hangs from chains, everything is larger and the rivals are described */
+/* a high window: everything is larger and the rivals are described */
 .setup.tall {
   --width: calc(var(--px) * 324);
 }
@@ -217,21 +216,6 @@
   margin: auto 0;
   height: calc(var(--px) * 428);
   left: calc(var(--px) * 14);
-}
-.setup.tall .setup-panel::before,
-.setup.tall .setup-panel::after {
-  content: '';
-  position: absolute;
-  bottom: calc(100% + var(--px) * 6);
-  width: calc(var(--px) * 12);
-  height: 100vh;
-  background: var(--tile-chain) 0 100% / calc(var(--px) * 12) calc(var(--px) * 16);
-}
-.setup.tall .setup-panel::before {
-  left: calc(var(--px) * 34);
-}
-.setup.tall .setup-panel::after {
-  right: calc(var(--px) * 34);
 }
 .setup.tall .setup-stage {
   left: calc(var(--width) + var(--px) * 22);

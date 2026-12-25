@@ -17,7 +17,7 @@ export function notice(g: GameRoomSummary, onJoin: () => void): HTMLElement {
     'button',
     { type: 'button', class: 'lobby-notice', disabled: !open, title: open ? `Join ${g.name}` : label },
     panel(
-      { kind: 'parchment' },
+      { kind: 'large' },
       h(
         'h2',
         {},

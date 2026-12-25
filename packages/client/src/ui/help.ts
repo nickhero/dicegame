@@ -143,7 +143,15 @@ const keys = (o: HelpOptions) => {
   if (!o.online) list.push([['1', '2', '3'], 'Speed: normal, fast, instant'], [['R'], 'Start again']);
   if (!o.spectator) list.push([['S'], 'Surrender']);
   if (o.online) list.push([['T'], 'Write to the others']);
-  list.push([['M'], 'Sound on and off'], [['H', '?'], 'This help'], [['Esc'], 'Let go, close, leave']);
+  list.push(
+    [['Drag'], 'Move over the map'],
+    [['Wheel', '+', '−'], 'Nearer and farther'],
+    [['0'], 'The whole map, and back'],
+    [['V'], '2D map or 3D world'],
+    [['M'], 'Sound on and off'],
+    [['H', '?'], 'This help'],
+    [['Esc'], 'Let go, close, leave'],
+  );
   return h(
     'div',
     { class: 'help-keys' },

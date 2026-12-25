@@ -33,10 +33,10 @@ const AROUND = [
 ] as const;
 
 /**
- * Where a card goes that belongs to a point on the board, as the distance of its corner from the point: beside it,
- * inside the free area, and over as few of the other points as possible.
+ * Where a card goes that belongs to a point on the board, as the distance of its corner from the point: beside it and
+ * inside the free area.
  */
-export function besidePoint(at: Spot, size: Size, gap: number, free: Box, avoid: readonly Spot[] = []): Spot {
+export function besidePoint(at: Spot, size: Size, gap: number, free: Box): Spot {
   let best: Spot = { x: gap, y: -size.h / 2 },
     cost = Infinity;
   for (const [sx, sy] of AROUND) {
@@ -45,12 +45,8 @@ export function besidePoint(at: Spot, size: Size, gap: number, free: Box, avoid:
         y: at.y + sy * (sx ? size.h / 2 : gap * 2 + size.h / 2) - size.h / 2,
       },
       p = keepInside(wish, size, free);
-    const over = (q: Spot, margin: number) =>
-      q.x > p.x - margin && q.x < p.x + size.w + margin && q.y > p.y - margin && q.y < p.y + size.h + margin;
-    const c =
-      avoid.filter((q) => over(q, gap / 3)).length * 100 +
-      (over(at, 0) ? 250 : 0) +
-      Math.hypot(p.x - wish.x, p.y - wish.y) / 4;
+    const over = at.x > p.x && at.x < p.x + size.w && at.y > p.y && at.y < p.y + size.h,
+      c = (over ? 250 : 0) + Math.hypot(p.x - wish.x, p.y - wish.y) / 4;
     if (c < cost - 1) {
       cost = c;
       best = { x: p.x - at.x, y: p.y - at.y };

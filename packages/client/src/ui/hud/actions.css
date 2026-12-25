@@ -1,34 +1,51 @@
+/* the foot of the rail: what can be done now */
 .hud-actions {
-  position: absolute;
-  right: calc(var(--px) * 6);
-  bottom: calc(var(--px) * 6);
+  flex: none;
   display: grid;
-  justify-items: end;
-  gap: calc(var(--px) * 3);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(var(--px) * 4);
+  padding: 0 calc(var(--px) * 8) calc(var(--px) * 7);
 }
+/* keeps its place while others move, so nothing jumps */
 .hud-actions[hidden] {
-  display: none;
+  visibility: hidden;
 }
-.hud-actions > div {
-  display: flex;
-  align-items: flex-end;
-  gap: calc(var(--px) * 5);
-}
+.hud.watching .hud-actions[hidden],
 .hud-actions [hidden] {
   display: none;
 }
+.hud-actions > p,
+.hud-undo[hidden] + .hud-end {
+  grid-column: 1 / -1;
+}
+.hud-undo.dw-btn {
+  width: calc(var(--px) * 30);
+  padding: 0 0 calc(var(--px) * 3);
+}
+.hud-actions-gain {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  line-height: 1;
+  color: var(--muted);
+}
+.hud-actions-gain b {
+  font-weight: 400;
+  color: var(--text);
+}
 .hud-actions-warn {
-  padding: calc(var(--px) * 1) calc(var(--px) * 5) calc(var(--px) * 2);
   line-height: 1;
   color: #ffb08a;
-  background: rgb(7 7 15 / 0.8);
 }
 .hud-actions-warn:empty {
   display: none;
 }
 .hud-end.dw-btn {
   min-height: calc(var(--px) * 38);
-  padding-inline: calc(var(--px) * 14);
+  padding-inline: calc(var(--px) * 10);
+}
+.hud-end kbd {
+  margin-left: auto;
 }
 .hud-end.call:not(:disabled)::before {
   animation: hud-call 900ms steps(4) infinite alternate;
@@ -38,31 +55,25 @@
     filter: brightness(1);
   }
   to {
-    filter: brightness(1.35);
+    filter: brightness(1.25);
   }
 }
 .hud-status {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--px) * 5);
-  translate: -50% 0;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--px) * 8);
-  max-width: calc(100% - 2 * (var(--actions, 0px) + var(--px) * 14));
-  min-height: calc(var(--px) * 20);
-  padding: calc(var(--px) * 1) calc(var(--px) * 10) calc(var(--px) * 2);
-  width: max-content;
-  text-wrap: balance;
-  text-align: center;
-  line-height: 1;
+  flex: none;
+  display: grid;
+  align-content: end;
+  gap: calc(var(--px) * 3);
+  min-height: calc(var(--px) * 42);
+  padding: calc(var(--px) * 7) calc(var(--px) * 8) calc(var(--px) * 7);
+  line-height: 1.05;
   color: var(--text);
-  background: linear-gradient(90deg, transparent, rgb(7 7 15 / 0.8) 8% 92%, transparent);
+  text-wrap: pretty;
+  box-shadow: 0 calc(var(--px) * -1) 0 var(--night-light);
 }
 .hud-status-key {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: calc(var(--px) * 4);
+  gap: calc(var(--px) * 5);
   color: var(--muted);
 }
 .hud-status-key:empty {
@@ -77,7 +88,7 @@
 }
 @keyframes hud-status {
   from {
-    translate: 0 calc(var(--px) * 5);
+    translate: calc(var(--px) * -5) 0;
     opacity: 0;
   }
 }

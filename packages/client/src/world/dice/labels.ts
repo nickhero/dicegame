@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, GLSL_COMMON } from '../core/globals';
 import { playerRow, rampRow } from '../core/ramps';
 import type { Stage } from '../core/stage';
-import { BARE, EDGE, FILL, H, INK, NOTHING, PLATE, SHADE, SIZE, W, drawPlates, plateRow } from './plates';
+import { BARE, FILL, H, INK, NOTHING, PLATE, SHADE, SIZE, W, drawPlates, plateRow } from './plates';
 
 /** The middle of a cell, in whole pixels from its lower left. */
 const MID_X = Math.floor(W / 2),

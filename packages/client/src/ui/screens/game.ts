@@ -15,7 +15,7 @@ export const gameScreen: ScreenFactory<'game'> = async (app, { config, online })
       'div',
       { class: 'dw-screen hud-nothing' },
       panel(
-        { title: 'Match not found', kind: 'wood' },
+        { title: 'Match not found', kind: 'large' },
         h('p', {}, 'This match is over, or it was never yours to play.'),
         button('Back', { kind: 'primary', onClick: back }),
       ),

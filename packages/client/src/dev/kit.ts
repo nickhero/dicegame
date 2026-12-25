@@ -73,10 +73,10 @@ export function openGallery(ui: HTMLElement, q: URLSearchParams): void {
     ui.append(page);
     return;
   }
-  const kinds = ['plain', 'primary', 'danger', 'ghost', 'plank'] as const;
+  const kinds = ['plain', 'primary', 'danger', 'ghost', 'way'] as const;
   page.append(
     panel(
-      { title: 'Buttons of Iron', kind: 'wood' },
+      { title: 'Buttons of Iron', kind: 'large' },
       col(
         ...kinds.map((kind) =>
           row(
@@ -98,7 +98,7 @@ export function openGallery(ui: HTMLElement, q: URLSearchParams): void {
       ),
     ),
     panel(
-      { title: 'Choices', kind: 'wood' },
+      { title: 'Choices', kind: 'large' },
       col(
         tabs({
           tabs: [
@@ -134,7 +134,7 @@ export function openGallery(ui: HTMLElement, q: URLSearchParams): void {
       ),
     ),
     panel(
-      { title: 'Parchment', kind: 'parchment' },
+      { title: 'Parchment', kind: 'large' },
       h(
         'p',
         {},

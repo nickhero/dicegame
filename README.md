@@ -2,7 +2,7 @@
 
 A browser-based territory strategy game inspired by [DiceWars](http://www.gamedesign.jp/flash/dice/dice.html) and [KDice](https://kdice.com). Conquer the map by rolling dice against your opponents!
 
-Built as a monorepo with a **server-authoritative multiplayer backend** — three.js + TypeScript + Hono + Socket.IO. The board is a living 3D pixel-art diorama; every picture and every sound is made by code, no asset files needed.
+Built as a monorepo with a **server-authoritative multiplayer backend** — three.js + TypeScript + Hono + Socket.IO. The board is a clear 2D pixel-art map, or a living 3D world at the press of a key; every picture and every sound is made by code, no asset files needed.
 
 ![Game Type](https://img.shields.io/badge/genre-strategy-blue)
 ![Tech](https://img.shields.io/badge/stack-three.js_+_TypeScript-green)
@@ -39,7 +39,8 @@ Built as a monorepo with a **server-authoritative multiplayer backend** — thre
 - **12 achievements** tracked across games
 - **Match history** with full game replay and playback controls
 - **Spectator mode** — All-AI local games and online room spectating with pause/resume
-- **A living world** — biomes, settlements and banners in the colours of their rulers, tumbling 3D dice, a day that passes with the match, storms, ships and whales
+- **Two looks, one board** — a quiet 2D map with one tile per land, or (`V`) a 3D world with towers of dice, a day that passes with the match, storms, ships and whales
+- **Room to breathe** — a match shows the part of the map that matters, large and clear; drag, zoom or use the small map to go elsewhere, `0` shows everything
 - **Procedural audio** — a composed score that follows mood and tension, ambience and effects, all synthesised with Web Audio
 - **Accessible** — every player has a sign besides a colour, reduced motion, keyboard play, separate volumes
 - **Post-game stats** with territory-over-time chart
@@ -56,12 +57,16 @@ Built as a monorepo with a **server-authoritative multiplayer backend** — thre
 ### Power-ups & Alliances
 
 - **Power-ups** spawn on random territories each turn (when enabled). Click a territory to activate its power-up before or during attacks
-- **Alliances** can be proposed to/by AI and human players. Allied territories show cyan borders. Breaking a pact damages your reputation
+- **Alliances** can be proposed to/by AI and human players. Allied territories have a dotted edge. Breaking a pact damages your reputation
 
 ### ⌨️ Keyboard Shortcuts
 
 | Key | Action |
 |-----|--------|
+| Drag, wheel or pinch | Move the view, come nearer or go farther |
+| `+` / `-` | Nearer / farther |
+| `0` | The whole map, and back to where you were |
+| `V` | Switch between map and 3D world |
 | Arrow keys, `Enter` | Move over the map, choose a land or a target |
 | `E` / `Space` | End turn (`Space` also skips a fight) |
 | `Z` | Undo last attack |
@@ -103,8 +108,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. For online 
 ```bash
 npm run test         # Run shared package tests (486+ tests)
 npm run test:server  # Run server tests including E2E (319+ tests)
-npm run test:client  # Run client tests (730+ tests)
-npm run test:all     # Run all tests (1,540+ tests)
+npm run test:client  # Run client tests (780+ tests)
+npm run test:all     # Run all tests (1,590+ tests)
 npm run build        # Build shared + client for production
 npm run typecheck    # Type-check all packages (tsc --build)
 ```
@@ -141,7 +146,7 @@ packages/
 
 Game logic is **completely separated** from rendering and server code. Everything in `packages/shared/` is pure TypeScript with zero framework dependencies. This means:
 
-- **Fully testable** — 1,540+ tests run without a browser
+- **Fully testable** — 1,590+ tests run without a browser
 - **Easy to refactor** — Change game rules without touching rendering or server
 - **Server-authoritative** — Server validates all moves using shared game logic
 - **AI-friendly** — Copilot/AI tools can reason about game logic without knowing the renderer
@@ -154,13 +159,13 @@ See [GAME_LOGIC.md](./GAME_LOGIC.md) for detailed documentation of all game mech
 
 ## 🧪 Testing
 
-1,540+ tests across shared, server, and client packages using Vitest:
+1,590+ tests across shared, server, and client packages using Vitest:
 
 ```bash
 npm run test         # Shared game logic (486+ tests)
 npm run test:server  # Server unit + E2E (319+ tests)
-npm run test:client  # Client: controllers, networking, interface, world, audio (730+ tests)
-npm run test:all     # Everything (1,540+ tests)
+npm run test:client  # Client: controllers, networking, interface, world, audio (780+ tests)
+npm run test:all     # Everything (1,590+ tests)
 ```
 
 Tests use **seeded RNG** for deterministic, reproducible results. E2E tests exercise full WebSocket flows (game lifecycle, multi-client, reconnection, stress, fuzz).

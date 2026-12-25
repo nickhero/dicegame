@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { glowMaterial } from '../core/material';
 import { TEXELS, type WorldLayout } from '../core/layout';
 import type { TerritoryField } from '../core/field';
-import type { HeightAt } from './sight';
+import type { Land } from './land';
 
 export interface Rim {
   territory: number;
@@ -10,12 +10,13 @@ export interface Rim {
 }
 
 /** Length of one dash and its gap, in units. */
-const DASH = 0.42;
-/** The line runs this far inside the border, so two chosen neighbours do not share one. */
-const INSET = 0.07;
+const DASH = 0.34;
+/** The line runs this far inside the edge. */
+const INSET = 0.05;
 
-/** The outlines of all territories, holes included, smoothed from steps to a line. */
-export function traceRims({ ids, cols, rows, width, depth, count }: WorldLayout): Rim[] {
+/** The outlines of all tables, holes included, smoothed from steps to a line. */
+export function traceRims({ cols, rows, width, depth, count, ids: all }: WorldLayout, mask: Uint8Array): Rim[] {
+  const ids = all.map((id, k) => (mask[k] > 127 ? id : -1));
   const next: Map<number, number[]>[] = Array.from({ length: count }, () => new Map()),
     w = cols + 1;
   const edge = (id: number, from: number, to: number) => {
@@ -68,15 +69,15 @@ export function traceRims({ ids, cols, rows, width, depth, count }: WorldLayout)
 }
 
 /**
- * Light that stands on the borders: marching dashes and a low curtain around the chosen land, a pulsing warning around
- * targets, a quiet shimmer where an attack is possible. One mesh for all; lands without a state are folded away.
+ * The same lines as on the map: a full one around the chosen land, running dashes around its targets, a breath of light
+ * where an attack is possible. One mesh for all; lands without a state are folded away.
  */
-export function buildRims(layout: WorldLayout, heightAt: HeightAt, field: TerritoryField): THREE.Mesh {
+export function buildRims({ layout, mask, levels }: Land, field: TerritoryField): THREE.Mesh {
   const pos: number[] = [],
     uv: number[] = [],
     terr: number[] = [],
     idx: number[] = [];
-  for (const { territory, points } of traceRims(layout)) {
+  for (const { territory, points } of traceRims(layout, mask)) {
     const n = points.length,
       line = points.map((p, i) => {
         const a = points[(i + n - 1) % n],
@@ -93,7 +94,7 @@ export function buildRims(layout: WorldLayout, heightAt: HeightAt, field: Territ
     let run = 0;
     for (let i = 0; i <= n; i++) {
       const p = line[i % n],
-        y = Math.max(0.02, heightAt(p.x, p.z)) + 0.03,
+        y = levels[territory] + 0.03,
         u = (run / whole) * dashes;
       pos.push(p.x, y, p.z, p.x, y, p.z);
       uv.push(u, 0, u, 1);
@@ -118,22 +119,16 @@ export function buildRims(layout: WorldLayout, heightAt: HeightAt, field: Territ
       vertex:
         'uniform sampler2D uField; vec4 stateOf(float id, int line) { return texelFetch(uField, ivec2(int(id + .5), line), 0); }',
       displace: /* glsl */ `
-      vec4 f = stateOf(aTerr, 1); float ally = stateOf(aTerr, 3).x, beat = .5 + .5 * sin(uTime * 4.6);
-      float tall = max(max(f.x * .85, f.y * (.36 + .2 * beat)), max(f.z * .26, max(f.w * .22, ally * .16)));
+      vec4 f = stateOf(aTerr, 1); float ally = stateOf(aTerr, 3).x;
+      float tall = max(max(f.x * .13, f.y * .13), max(f.z * .11, max(f.w * .08, ally * .08)));
       p.y += uv.y * tall; if (tall < .01) p = vec3(0., -90., 0.);`,
       fragment: /* glsl */ `
-      vec4 f = flagsOf(vTerr); float ally = allyOf(vTerr), beat = .5 + .5 * sin(uTime * 4.6), v = vUv.y, grain = bayer(gl_FragCoord.xy);
-      float fade = floor((1. - v) * (1. - v) * 5. + grain + .5) / 5.;
-      vec3 c = vec3(1., .95, .8); float a = 0.;
-      if (f.y > max(f.x, .05)) {
-        c = mix(vec3(1., .22, .1), vec3(1., .62, .2), beat); float tooth = abs(fract(vUv.x) - .5) * 2.;
-        a = f.y * (v < .3 + .5 * tooth ? .95 - v * .5 : fade * .35); if (v < .3 + .5 * tooth) c *= 1.15;
-      } else if (f.x > .05) {
-        bool dash = fract(vUv.x - uTime * 1.5) < .58; c = dash ? vec3(1.25, 1.18, .95) : vec3(1., .85, .5);
-        a = f.x * (v < .16 ? (dash ? 1. : .3) : fade * .62);
-      } else if (f.z > .05) { a = f.z * (v < .45 ? .9 : fade * .4); }
-      else if (f.w > .05) { float breath = .5 + .5 * sin(uTime * 1.6 - vUv.x * .5); a = f.w * (.4 + .5 * breath) * (v < .4 ? 1. : fade * .5); c = vec3(1., .97, .85); }
-      else { c = vec3(.55, 1., .92); a = ally * (fract(vUv.x * 2.) < .5 ? .85 : .15) * step(v, .6); }
+      vec4 f = flagsOf(vTerr); vec3 c = vec3(1., .965, .87); float a;
+      if (f.x > .05) a = f.x;
+      else if (f.y > .05) { bool dash = fract(vUv.x - uTime * 1.2) < .55; if (!dash) c = vec3(.1, .08, .14); a = f.y * (dash ? 1. : .55); }
+      else if (f.z > .05) a = f.z * .8;
+      else if (f.w > .05) a = f.w * (.35 + .25 * sin(uTime * 2.6 + vTerr));
+      else a = allyOf(vTerr) * step(fract(vUv.x * 2.), .5) * .9;
       color = vec4(c, a);`,
     }),
   );

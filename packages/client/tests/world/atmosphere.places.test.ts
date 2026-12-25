@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRandom, generateMap, type MapShape } from '@dicewars/shared';
 import { WorldLayout } from '../../src/world/core/layout';
-import { landOf } from '../../src/world/terrain/land';
 import { planIslets, toView } from '../../src/world/atmosphere/life/places';
 
 const cases: [MapShape, number][] = [
@@ -16,8 +15,7 @@ const cases: [MapShape, number][] = [
 describe('planIslets', () => {
   for (const [shape, lands] of cases) {
     it(`finds free water around ${shape} with ${lands} lands`, () => {
-      const layout = new WorldLayout(generateMap(lands, new SeededRandom(42), 'square', shape).territories),
-        land = landOf(layout);
+      const layout = new WorldLayout(generateMap(lands, new SeededRandom(42), 'square', shape).territories);
       const plan = () => {
         const rng = new SeededRandom(5);
         return planIslets(layout, () => rng.next());
@@ -28,7 +26,7 @@ describe('planIslets', () => {
       expect(plan()).toEqual(places);
       places.forEach((p, i) => {
         if (Math.abs(p.x) < layout.width / 2 && Math.abs(p.z) < layout.depth / 2)
-          expect(land.shoreAt(p.x, p.z)).toBeLessThan(-2);
+          expect(layout.coastAt(p.x, p.z)).toBeLessThan(-2);
         for (const o of places.slice(i + 1)) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThan(5);
       });
     });

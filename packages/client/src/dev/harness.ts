@@ -2,7 +2,7 @@
  * Test bench for the world without the interface, only in development: http://localhost:<port>/?dev=world
  *   seed=42 players=5 lands=28 shape=rectangle|diamond|ring|continent|islands hex=1 mood=day|golden|dusk|night|dawn|storm
  *   backdrop=title|lobby|victory|defeat player=<n>: a scene of the menus instead of a board; `mood` holds it in one light
- *   fog=1 powers=1 view=x,z,height[,yawDegrees[,pitchDegrees]]   select=<id>
+ *   look=map|diorama fog=1 powers=1 view=x,z,height[,yawDegrees[,pitchDegrees]]   select=<id>
  * On the page: `__dw` has world, state and `battle(from?, to?, won?)`, `sync()`, `conquer(id, player)`, `mood(name)`.
  */
 import {
@@ -58,6 +58,7 @@ export async function startHarness(q: URLSearchParams, canvas: HTMLCanvasElement
           .map((t) => t.id),
       )
     : undefined;
+  world.setLook(q.get('look') === 'diorama' ? 'diorama' : 'map');
   await world.open(state, {
     onHover: (id) => focus(id),
     onPick: (id) => {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { BattleAnimationData } from '../../controllers/GameController';
 import type { Audio, BattleBeat, BattleOptions, BoardContext } from '../contract';
 import type { Director } from '../atmosphere/director';
+import { trayPlace } from './tray';
 import { playerRgb, playerRow, rampRgb } from '../core/ramps';
 import type { DiceTowers } from '../dice/dice';
 import { lying, showing } from '../dice/faces';
@@ -12,7 +13,7 @@ import type { Arrival } from '../dice/tower';
 import type { Magic, Spell } from './magic';
 import { ranks, type Cell, type Ranks } from './ranks';
 import { beats, bonusOf, timing, type Timing } from './script';
-import { painted, sample, tumble, type Track, type Throw } from './tumble';
+import { RATE, painted, sample, tumble, type Track, type Throw } from './tumble';
 
 export interface FightDeps {
   ctx: BoardContext;
@@ -21,6 +22,7 @@ export interface FightDeps {
   audio: Audio | null;
   magic: Magic;
   beat: (b: BattleBeat) => void;
+  tray?: (at: THREE.Vector3) => void;
 }
 
 type Side = 'attacker' | 'defender';
@@ -40,12 +42,29 @@ interface Fighter {
 const clamp = (k: number) => Math.max(0, Math.min(1, k));
 const smooth = (k: number) => k * k * (3 - 2 * k);
 const back = (k: number) => 1 + 2.3 * (k - 1) ** 3 + 1.3 * (k - 1) ** 2;
+/** A point seen from `by`, `k` times as far away. */
+const grown = (p: { x: number; y: number; z: number }, by: Place, k: number) =>
+  new THREE.Vector3(by.x + (p.x - by.x) * k, by.y + (p.y - by.y) * k, by.z + (p.z - by.z) * k);
 const newPose = (): Pose => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() });
 const IVORY = rampRgb('bone', 7),
   EMBER = rampRgb('ember', 5);
 /** Rank dice stand this far in front of everything else, the dark behind them a little less. */
 const NEAR = 9,
   VEIL = 8;
+
+interface Place {
+  x: number;
+  y: number;
+  z: number;
+  /** The direction of the attack. */ nx: number;
+  nz: number;
+}
+/** Air around the ranks in the tray, in units, and the room for the banner above it, in pixels. */
+const RIM = { u: 1.1, v: 0.95 },
+  HEAD = 34,
+  BANNER = 256;
+/** The tray hangs this much above the ground. */
+const HANG = 0.8;
 
 /** One fight from the leap out of the towers to the last die in its place. Everything follows from its clock `t`. */
 export class Fight {
@@ -55,7 +74,13 @@ export class Fight {
   private readonly fighters: Fighter[] = [];
   private readonly events: { at: number; run: () => void }[] = [];
   private readonly layout: Ranks;
-  private readonly front: { x: number; y: number; z: number; nx: number; nz: number };
+  /** Where the two lands meet. */
+  private readonly front: Place;
+  /** Where the dice roll and line up: a quick fight over the front, one that is watched in a tray beside the two lands, attacker on the left. */
+  private readonly pit: Place;
+  /** The middle of the upper edge of the tray. */
+  private head: THREE.Vector3 | null = null;
+  private readonly large: number;
   private readonly player: Record<Side, number>;
   private readonly rgb: Record<Side, [number, number, number]>;
   private readonly right = new THREE.Vector3();
@@ -68,7 +93,6 @@ export class Fight {
   private orb: Spell | null = null;
   private veil: Spell | null = null;
   private slowed = false;
-  private zoomed = false;
   private glare = 0;
   /** Dice of the attacker that are really there, without borrowed ones. */
   private army = 1;
@@ -95,20 +119,58 @@ export class Fight {
     const bonus = bonusOf(data.attackerTotal, data.attackerDice) + bonusOf(data.defenderTotal, data.defenderDice) > 0;
     this.plan = timing(data.attackerDice.length, data.defenderDice.length, o.spotlight, bonus);
     this.view();
+    const show = o.spotlight;
     this.layout = ranks(
       data.attackerDice.length,
       data.defenderDice.length,
-      f.nx * this.right.x + f.nz * this.right.z,
-      (f.nx * this.away.x + f.nz * this.away.z) * Math.sin(d.ctx.stage.rig.goal.pitch),
+      show ? 1 : f.nx * this.right.x + f.nz * this.right.z,
+      show ? 0 : (f.nx * this.away.x + f.nz * this.away.z) * this.eye.y,
     );
+    this.large = Math.max(show ? 0.9 : 0.75, Math.min(2, d.director.free.deep / (show ? 13.5 : 16)));
+    this.pit = show ? this.beside(a, b) : this.front;
     const charged = d.dice.relics.has(a, 'charge'),
       throws = [...this.muster('attacker', a, charged), ...this.muster('defender', b, false)];
     this.throwDice(throws);
     this.compose();
-    if (o.spotlight) {
-      d.director.battle(a, b);
-      this.zoomed = d.dice.hush = true;
-    }
+    d.dice.hush = show;
+  }
+
+  /** A free place for the tray, so that neither both lands nor their towers are hidden. */
+  private beside(a: number, b: number): Place {
+    const { director, dice, ctx } = this.d,
+      { rig, height } = ctx.stage,
+      { free, corner } = director,
+      { u, v } = this.half(),
+      sin = this.eye.y,
+      // seen aslant, what stands upright covers more of the ground, and what lies higher is seen farther north
+      lift = (y: number) => (y * Math.sqrt(1 - sin * sin)) / sin,
+      seen = (p: { x: number; y: number; z: number }) => ({ x: p.x, z: p.z - lift(p.y) }),
+      y = this.front.y,
+      h = (v * this.large) / sin,
+      px = rig.goal.height / height;
+    const at = trayPlace({
+      seats: [seen(dice.towers[a].base), seen(dice.towers[b].base)],
+      front: this.front,
+      // the banner on top may be wider than the tray: both keep the same middle
+      w: Math.max(u * this.large, (BANNER / 2) * px),
+      h,
+      head: (HEAD * px) / sin,
+      north: dice.flat ? 1.1 : 1.6,
+      south: dice.flat ? 1.2 : 0.8,
+      free,
+      corner,
+    });
+    const z = at.z + lift(y + HANG);
+    this.head = new THREE.Vector3(at.x, y + HANG, z - h);
+    return { x: at.x, y, z, nx: 1, nz: 0 };
+  }
+  /** Half the size of what the ranks take, with air around them. */
+  private half(): Cell {
+    const all = [...this.layout.attacker, ...this.layout.defender];
+    return {
+      u: Math.max(...all.map((k) => Math.abs(k.u))) + RIM.u,
+      v: Math.max(...all.map((k) => Math.abs(k.v))) + RIM.v,
+    };
   }
 
   /** The axes of the picture, from where the camera is going to look. */
@@ -151,7 +213,7 @@ export class Fight {
   }
 
   private throwDice(all: { from: Pose; ghost: boolean; side: Side }[]): void {
-    const { plan, front: f, data, d } = this,
+    const { plan, pit: f, large, data, d } = this,
       count = { attacker: 0, defender: 0 },
       throws: Throw[] = [],
       flight = this.o.spotlight ? 0.42 : 0.26;
@@ -163,7 +225,8 @@ export class Fight {
         lane = (i % 5) - Math.min(4, n - 1) / 2,
         deep = 0.75 + Math.floor(i / 5) * 0.75 + Math.sin(i * 9.1) * 0.15;
       throws.push({
-        from: x.from,
+        // large dice roll as if everything else were small
+        from: { p: grown(x.from.p, f, 1 / large), q: x.from.q },
         delay: (n - 1 - i) * (this.o.spotlight ? 0.022 : 0.01) + (x.side === 'defender' && this.o.spotlight ? 0.06 : 0),
         flight: flight + (i % 3) * 0.02,
         x: f.x + f.nx * s * deep - f.nz * lane * 0.6,
@@ -173,9 +236,28 @@ export class Fight {
     const fall = tumble(
       throws,
       plan.settled - plan.leap,
-      { heightAt: d.ctx.heightAt, x: f.x, z: f.z, radius: 1.9 },
+      { heightAt: this.head ? () => f.y : d.ctx.heightAt, x: f.x, z: f.z, radius: 1.9 },
       data.attackerId * 97 + data.defenderId * 31 + data.attackerTotal,
     );
+    const tray = this.head && this.half(),
+      wall = (p: number, to: number) =>
+        Math.abs(p) > to ? Math.sign(p) * Math.max(0, to - (Math.abs(p) - to) * 0.6) : p;
+    fall.tracks.forEach(({ data: at, frames }, n) => {
+      const down = throws[n].delay + throws[n].flight;
+      for (let i = 0; i < frames; i++) {
+        const k = i * 7;
+        let x = at[k] - f.x,
+          z = at[k + 2] - f.z;
+        // once it is down, the rim of the tray sends a die back
+        if (tray && i / RATE > down) {
+          x = wall(x, tray.u - 0.62);
+          z = wall(z, tray.v - 0.62);
+        }
+        at[k] = f.x + x * large;
+        at[k + 1] = f.y + (at[k + 1] - f.y) * large;
+        at[k + 2] = f.z + z * large;
+      }
+    });
     // every die takes the free place in its rank nearest to where it lies, and with it the value rolled for that place
     for (const side of ['attacker', 'defender'] as const) {
       const mine = all.map((x, i) => ({ ...x, track: fall.tracks[i] })).filter((x) => x.side === side),
@@ -213,8 +295,8 @@ export class Fight {
     }
     for (const h of fall.hits)
       this.at(plan.leap + h.t, () => {
-        const p = new THREE.Vector3(h.x, h.y, h.z),
-          pan = panOf(d.ctx.stage, h);
+        const p = grown(h, f, large),
+          pan = panOf(d.ctx.stage, p);
         d.audio?.play('dice.hit', { force: h.force, pan, pitch: h.clack ? 1.25 : 1 });
         if (h.clack) sparks(d.ctx.stage, p, IVORY, Math.round(4 + h.force * 6), 3, { life: 0.25 });
         else {
@@ -300,7 +382,7 @@ export class Fight {
       });
     this.at(p.verdict, () => this.verdict());
     this.at(p.march, () => this.march());
-    if (show) this.at(p.march + 0.3, () => this.unzoom());
+    if (show) this.at(p.march + 0.3, () => (d.dice.hush = false));
     this.events.sort((x, y) => x.at - y.at);
   }
   /** The empty place a tower leaves behind. */
@@ -327,11 +409,12 @@ export class Fight {
 
   /** Where a place of a rank is in the world: flat above the ground, spread as the camera sees it. */
   private place(c: Cell, height: number, out: THREE.Vector3): THREE.Vector3 {
-    const f = this.front;
+    const f = this.pit,
+      k = this.large;
     return out
       .set(f.x, f.y + height, f.z)
-      .addScaledVector(this.right, c.u)
-      .addScaledVector(this.away, c.v / Math.max(0.35, this.eye.y));
+      .addScaledVector(this.right, c.u * k)
+      .addScaledVector(this.away, (c.v * k) / Math.max(0.35, this.eye.y));
   }
   private meet(out: THREE.Vector3): THREE.Vector3 {
     return this.place({ u: 0, v: 0 }, 0.8, out);
@@ -352,7 +435,8 @@ export class Fight {
       near = show ? NEAR + 1 : 2.5,
       pan = panOf(stage, c),
       win = this.rgb[won],
-      k = show ? 1 : 0.6;
+      k = show ? 1 : 0.6,
+      wide = d.dice.flat ? 0.5 : 1;
     if (this.orb) {
       d.magic.end(this.orb);
       this.orb = null;
@@ -361,14 +445,22 @@ export class Fight {
     if (o.own)
       d.audio?.play(o.own === won ? 'battle.won' : 'battle.lost', { pan, delay: 0.1 / o.speed, gain: show ? 1 : 0.5 });
     d.audio?.play('dice.shatter', { pan, delay: 0.03, gain: show ? 1 : 0.6 });
-    d.magic.cast({ kind: 'ring', x: this.front.x, y: this.front.y, z: this.front.z, size: 5.2 * k, life: 0.7, a: win });
+    d.magic.cast({
+      kind: 'ring',
+      x: this.front.x,
+      y: this.front.y,
+      z: this.front.z,
+      size: 5.2 * k * wide,
+      life: 0.7,
+      a: win,
+    });
     d.magic.cast({
       kind: 'scorch',
       x: this.front.x,
       y: this.front.y,
       z: this.front.z,
-      size: 1.5 * k,
-      life: 7,
+      size: 1.5 * k * wide,
+      life: d.dice.flat ? 1.2 : 7,
       a: EMBER,
     });
     if (!calm) {
@@ -401,7 +493,7 @@ export class Fight {
           f.broken = true;
           d.dice.loose.delete(f.die);
           const p = f.die.p.clone(),
-            { nx, nz } = this.front;
+            { nx, nz } = this.pit;
           if (f.ghost) sparks(stage, this.close(p), bright(EMBER, 1.4), 26, 5, { size: 3 });
           else
             d.dice.shards.shatter(p, {
@@ -476,6 +568,7 @@ export class Fight {
       was = this.t;
     this.t += dt * this.o.speed;
     this.view();
+    if (this.head) this.d.tray?.(this.head);
     while (this.events.length && this.events[0].at <= this.t) {
       const now = this.t;
       this.t = Math.max(was, this.events[0].at);
@@ -496,25 +589,25 @@ export class Fight {
     const { plan: p, t, d } = this,
       { stage } = d.ctx,
       show = this.o.spotlight,
-      dark = show ? smooth(clamp((t - p.settled + 0.3) / 0.3)) * (1 - clamp((t - p.verdict - 0.12) / 0.3)) : 0;
-    const all = [...this.layout.attacker, ...this.layout.defender],
-      c = this.meet(this.to);
+      // a tray is there before the dice are
+      dark = show ? smooth(clamp((t - (p.leap - 0.1)) / 0.3)) * (1 - clamp((t - p.verdict - 0.12) / 0.3)) : 0;
+    const c = this.meet(this.to);
     if (dark > 0) {
       if (!this.veil) {
-        const l = this.layout;
+        const l = this.layout,
+          { u, v } = this.half();
         this.veil = d.magic.cast({
           kind: 'arena',
           x: 0,
           y: 0,
           z: 0,
-          size: Math.max(...all.map((k) => Math.abs(k.v))) + 1.15,
-          wide: 1,
+          size: v * this.large,
+          wide: u / v,
           a: this.rgb.attacker,
           b: this.rgb.defender,
           near: VEIL,
           seed: Math.atan2(l.to.v - l.from.v, l.to.u - l.from.u),
         });
-        this.veil.wide = (Math.max(...all.map((k) => Math.abs(k.u))) + 1.25) / this.veil.size;
       }
       Object.assign(this.veil, { x: c.x, y: c.y, z: c.z, power: dark });
     } else if (this.veil) {
@@ -528,7 +621,7 @@ export class Fight {
         x: c.x,
         y: c.y,
         z: c.z,
-        size: 1.15 * (0.25 + 0.75 * k) * jump,
+        size: 1.15 * this.large * (0.25 + 0.75 * k) * jump,
         power: Math.min(0.95, 0.4 + k),
         angle: 0,
       });
@@ -582,21 +675,19 @@ export class Fight {
     die.q.copy(f.pose.q);
     const air = clamp((t - p.leap) / 0.25);
     const crouch = t < p.leap ? Math.sin((t / p.leap) * Math.PI) * 0.16 : 0;
-    die.s.setScalar(f.ghost ? Math.min(1, t * 7) : this.d.dice.size + (1 - this.d.dice.size) * air);
+    die.s.setScalar(f.ghost ? Math.min(1, t * 7) : this.d.dice.size + (this.large - this.d.dice.size) * air);
     die.s.y *= 1 - crouch;
     const push = this.surge(s);
     if (!this.o.spotlight) {
       die.near = air * 2.2;
-      die.p.x += this.front.nx * push * s * 0.6;
-      die.p.z += this.front.nz * push * s * 0.6;
+      die.p.x += this.pit.nx * push * s * 0.6;
+      die.p.z += this.pit.nz * push * s * 0.6;
       die.p.y += Math.max(0, push) * 0.3;
       return;
     }
     const depth =
-        (die.p.x - this.front.x) * this.eye.x +
-        (die.p.y - this.front.y) * this.eye.y +
-        (die.p.z - this.front.z) * this.eye.z,
-      raised = clamp((t - p.settled + 0.4) / 0.2);
+        (die.p.x - this.pit.x) * this.eye.x + (die.p.y - this.pit.y) * this.eye.y + (die.p.z - this.pit.z) * this.eye.z,
+      raised = clamp((t - p.leap) / 0.12);
     die.near = 2.2 * air + (NEAR - depth - 2.2) * raised;
     const k = clamp((t - f.counted + 0.13) / 0.26);
     if (k <= 0) return;
@@ -605,8 +696,8 @@ export class Fight {
     this.place(f.cell, 0.75 + Math.sin(t * 4.2 + f.cell.u * 2) * 0.03, this.to);
     const c = clamp((t - p.charge) / (p.verdict - p.charge)),
       jitter = calm || t > p.verdict ? 0 : c * 0.035;
-    this.to.x += this.front.nx * push * s + (Math.random() - 0.5) * jitter;
-    this.to.z += this.front.nz * push * s + (Math.random() - 0.5) * jitter;
+    this.to.x += this.pit.nx * push * s + (Math.random() - 0.5) * jitter;
+    this.to.z += this.pit.nz * push * s + (Math.random() - 0.5) * jitter;
     const l = this.layout,
       far = Math.hypot(l.to.u, l.to.v) || 1;
     showing(f.value, this.eye, this.right, this.aim);
@@ -616,13 +707,13 @@ export class Fight {
     die.p.lerp(this.to, e);
     die.p.y += 0.45 * 4 * k * (1 - k);
     die.q.slerp(this.aim, smooth(k));
-    die.s.setScalar(1 + 0.14 * k + die.flash * 0.16);
+    die.s.setScalar((1 + 0.14 * k + die.flash * 0.16) * this.large);
     die.near =
       NEAR +
       0.3 -
-      (die.p.x - this.front.x) * this.eye.x -
-      (die.p.y - this.front.y) * this.eye.y -
-      (die.p.z - this.front.z) * this.eye.z;
+      (die.p.x - this.pit.x) * this.eye.x -
+      (die.p.y - this.pit.y) * this.eye.y -
+      (die.p.z - this.pit.z) * this.eye.z;
   }
   /** How far a side leans in: back to gather strength, then forward into the blow; the winners go through. */
   private surge(s: number): number {
@@ -635,12 +726,6 @@ export class Fight {
     return won ? 0.53 + 0.9 * (1 - Math.exp(-(t - p.verdict) * 16)) : 0.4;
   }
 
-  private unzoom(): void {
-    if (this.zoomed) {
-      this.zoomed = this.d.dice.hush = false;
-      this.d.director.release();
-    }
-  }
   /** Leaves the board as the fight has decided it, whatever moment it is. */
   finish(): void {
     const { d, data } = this,
@@ -652,7 +737,7 @@ export class Fight {
       this.slowed = false;
       stage.timeScale = 1;
     }
-    this.unzoom();
+    d.dice.hush = false;
     for (const f of this.fighters) d.dice.loose.delete(f.die);
     for (const s of [this.orb, this.veil]) if (s) d.magic.end(s);
     this.orb = this.veil = null;

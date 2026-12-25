@@ -45,7 +45,7 @@ export function openSettings(app: Pick<App, 'settings'>): Dialog {
     label: 'Cinematic battles',
     icon: 'eye',
     value: now.cinematic,
-    hint: 'The camera flies to your battles',
+    hint: 'In the 3D world the camera flies to your battles',
     onChange: (v) => settings.set({ cinematic: v }),
   });
   const calm = toggle({
@@ -54,6 +54,25 @@ export function openSettings(app: Pick<App, 'settings'>): Dialog {
     value: now.calm,
     hint: 'No shaking, no flashes, short transitions',
     onChange: (v) => settings.set({ calm: v }),
+  });
+  const look = choice({
+    label: 'Board',
+    value: now.look,
+    options: [
+      {
+        value: 'map' as const,
+        label: '2D map',
+        icon: 'map' as const,
+        title: 'Tiles from above: everything at a glance',
+      },
+      {
+        value: 'diorama' as const,
+        label: '3D world',
+        icon: 'eye' as const,
+        title: 'The living land with its towers of dice',
+      },
+    ],
+    onChange: (v) => settings.set({ look: v }),
   });
   const quality = choice({
     label: 'Detail',
@@ -78,7 +97,7 @@ export function openSettings(app: Pick<App, 'settings'>): Dialog {
         volumes.map((v) => v.el),
         mute.el,
       ),
-      h('div', { class: 'settings-part' }, h('h3', {}, 'Picture'), quality.el, cinematic.el, calm.el),
+      h('div', { class: 'settings-part' }, h('h3', {}, 'Picture'), look.el, quality.el, cinematic.el, calm.el),
     ],
   });
 }

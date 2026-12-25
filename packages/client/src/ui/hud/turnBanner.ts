@@ -1,9 +1,16 @@
 import './turnBanner.css';
 import type { MoodName } from '../../world/contract';
-import { playerCss } from '../../world/core/ramps';
 import { crest, fill, h, icon } from '../kit';
-import { cloth } from './cloth';
-import { MOOD_WORDS, skyDial } from './skyDial';
+import { tones } from './tones';
+
+export const MOOD_WORDS: Record<MoodName, string> = {
+  dawn: 'Dawn',
+  day: 'Broad day',
+  golden: 'Golden hour',
+  dusk: 'Dusk',
+  night: 'Night',
+  storm: 'Storm',
+};
 
 export interface TurnInfo {
   player: number;
@@ -12,28 +19,22 @@ export interface TurnInfo {
   mine: boolean;
 }
 
-/** Hangs from the top of the window: whose turn it is, how long the war has lasted, what the sky says. */
+/** The head of the rail: whose turn it is, how long the war has lasted, which hour it is, how much time is left. */
 export class TurnBanner {
   private readonly name = h('div', { class: 'hud-turn-name' });
   private readonly sub = h('div', { class: 'hud-turn-sub' });
-  private readonly sky = h('div', { class: 'hud-turn-sky' });
   private readonly clock = h('div', { class: 'hud-turn-clock', hidden: true });
   private readonly shield = h('div', { class: 'hud-turn-crest' });
-  private readonly cloth = h(
+  readonly el = h(
     'div',
-    {},
+    { class: 'hud-turn', role: 'status' },
     this.shield,
     h('div', { class: 'hud-turn-words' }, this.name, this.sub),
     this.clock,
   );
-  readonly el = h('div', { class: 'hud-turn', role: 'status' }, this.cloth, this.sky);
   private seen = '';
   private info: TurnInfo | null = null;
   private mood: MoodName = 'day';
-
-  constructor() {
-    fill(this.sky, skyDial(this.mood));
-  }
 
   update(info: TurnInfo): void {
     const key = JSON.stringify(info);
@@ -41,21 +42,19 @@ export class TurnBanner {
     const changed = info.player !== this.info?.player || info.mine !== this.info?.mine;
     this.seen = key;
     this.info = info;
-    this.cloth.className = `hud-turn-cloth ${cloth(info.player)} ${info.mine ? 'mine' : ''}`;
-    this.cloth.style.setProperty('--tone-light', playerCss(info.player, 6));
+    tones(this.el, info.player);
+    this.el.classList.toggle('mine', info.mine);
     fill(this.shield, crest(info.player, { scale: 2 }));
     this.name.textContent = info.mine ? 'Your Turn' : info.name;
     this.words();
     if (changed) {
-      this.cloth.classList.remove('drop');
-      void this.cloth.offsetWidth;
-      this.cloth.classList.add('drop');
+      this.el.classList.remove('new');
+      void this.el.offsetWidth;
+      this.el.classList.add('new');
     }
   }
   setMood(mood: MoodName): void {
-    if (mood === this.mood) return;
     this.mood = mood;
-    fill(this.sky, skyDial(mood));
     this.words();
   }
   /** Seconds left, null = no limit. */

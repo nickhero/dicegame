@@ -1,6 +1,6 @@
 import './announcer.css';
 import { crest, h } from '../kit';
-import { cloth } from './cloth';
+import { tones } from './tones';
 
 export interface News {
   title: string;
@@ -9,7 +9,7 @@ export interface News {
   /** For what happens to others: a smaller band that is gone sooner. */ small?: boolean;
 }
 
-/** Great news, on a banner that sweeps over the board and is gone again. Never in the way of the pointer. */
+/** Great news, on a band across the board that is gone again soon. Never in the way of the pointer. */
 export class Announcer {
   readonly el = h('div', { class: 'hud-announcer dw-pass', 'aria-live': 'polite' });
   private timer = 0;
@@ -17,10 +17,11 @@ export class Announcer {
   say(n: News): void {
     const band = h(
       'div',
-      { class: `hud-band ${cloth(n.player)} ${n.small ? 'small' : ''}` },
+      { class: `hud-band ${n.small ? 'small' : ''}` },
       crest(n.player, { scale: n.small ? 2 : 3 }),
       h('div', {}, h('strong', {}, n.title), n.sub && h('span', {}, n.sub)),
     );
+    tones(band, n.player);
     this.el.replaceChildren(band);
     clearTimeout(this.timer);
     this.timer = window.setTimeout(() => this.clear(), n.small ? 1900 : 1500);
