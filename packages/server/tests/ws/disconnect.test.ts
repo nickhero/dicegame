@@ -1,6 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { GameEngine, type ServerGameConfig, type PlayerSlot, type ActiveGame } from '../../src/services/GameEngine';
 import { PLAYER_COLORS } from '@dicewars/shared';
+import { createTestDb } from '../../src/db/connection';
+import { applySchema } from '../e2e/helpers';
 import {
   setupDisconnectHandler,
   setupReconnectHandler,
@@ -84,11 +86,14 @@ function createMockNamespace() {
 describe('Disconnect Handler', () => {
   let engine: GameEngine;
   let game: ActiveGame;
+  let db: ReturnType<typeof createTestDb>;
   const roomId = 'room-dc';
 
   beforeEach(() => {
     vi.useFakeTimers();
     _resetGracePeriods();
+    db = createTestDb();
+    applySchema(db);
     engine = new GameEngine();
     game = engine.createGame(roomId, makeConfig(), makeSlots(4, 2));
   });
@@ -102,7 +107,7 @@ describe('Disconnect Handler', () => {
     const socket = createMockSocket({ userId: 'user-0', gameId: roomId });
     const ns = createMockNamespace();
 
-    setupDisconnectHandler(socket as never, ns as never, engine);
+    setupDisconnectHandler(socket as never, ns as never, engine, db);
 
     socket._trigger('disconnect', 'transport close');
 
@@ -126,7 +131,7 @@ describe('Disconnect Handler', () => {
     const socket1 = createMockSocket({ userId: 'user-0', gameId: roomId });
     const ns = createMockNamespace();
 
-    setupDisconnectHandler(socket1 as never, ns as never, engine);
+    setupDisconnectHandler(socket1 as never, ns as never, engine, db);
     socket1._trigger('disconnect', 'transport close');
 
     const key = `${roomId}:user-0`;
@@ -166,7 +171,7 @@ describe('Disconnect Handler', () => {
     const socket = createMockSocket({ userId: 'user-0', gameId: roomId });
     const ns = createMockNamespace();
 
-    setupDisconnectHandler(socket as never, ns as never, engine);
+    setupDisconnectHandler(socket as never, ns as never, engine, db);
     socket._trigger('disconnect', 'transport close');
 
     // Player should still be human
@@ -200,7 +205,7 @@ describe('Disconnect Handler', () => {
     const socket = createMockSocket({ userId: 'user-0', gameId: roomId });
     const ns = createMockNamespace();
 
-    setupDisconnectHandler(socket as never, ns as never, engine);
+    setupDisconnectHandler(socket as never, ns as never, engine, db);
     socket._trigger('disconnect', 'transport close');
 
     // Force conversion
@@ -231,7 +236,7 @@ describe('Disconnect Handler', () => {
     const socket = createMockSocket({ userId: 'user-0', gameId: roomId });
     const ns = createMockNamespace();
 
-    setupDisconnectHandler(socket as never, ns as never, engine);
+    setupDisconnectHandler(socket as never, ns as never, engine, db);
     socket._trigger('disconnect', 'transport close');
 
     // No grace period should be set
@@ -247,7 +252,7 @@ describe('Disconnect Handler', () => {
     // Add user-ai to playerMap as an AI player (index 2)
     game.playerMap.set('user-ai', 2);
 
-    setupDisconnectHandler(socket as never, ns as never, engine);
+    setupDisconnectHandler(socket as never, ns as never, engine, db);
     socket._trigger('disconnect', 'transport close');
 
     // No grace period for AI
@@ -259,7 +264,7 @@ describe('Disconnect Handler', () => {
     const socket = createMockSocket({ userId: 'user-0' }); // no gameId
     const ns = createMockNamespace();
 
-    setupDisconnectHandler(socket as never, ns as never, engine);
+    setupDisconnectHandler(socket as never, ns as never, engine, db);
     socket._trigger('disconnect', 'transport close');
 
     expect(_getGracePeriods().size).toBe(0);
@@ -304,8 +309,8 @@ describe('Disconnect Handler', () => {
     const socket1 = createMockSocket({ userId: 'user-1', gameId: roomId });
     const ns = createMockNamespace();
 
-    setupDisconnectHandler(socket0 as never, ns as never, engine);
-    setupDisconnectHandler(socket1 as never, ns as never, engine);
+    setupDisconnectHandler(socket0 as never, ns as never, engine, db);
+    setupDisconnectHandler(socket1 as never, ns as never, engine, db);
 
     socket0._trigger('disconnect', 'transport close');
     socket1._trigger('disconnect', 'transport close');

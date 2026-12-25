@@ -33,7 +33,7 @@
   "devDependencies": {
     "@commitlint/cli": "^20.5.0",
     "@commitlint/config-conventional": "^20.5.0",
-    "@types/node": "^25.5.0",
+    "@types/node": "^26.6.12",
     "commit-and-tag-version": "^12.7.1",
     "husky": "^9.1.7",
     "typescript": "^5.9.3",
