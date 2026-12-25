@@ -4,7 +4,7 @@ import { serializeGameState } from './serializeState';
 import type { GameErrorCode } from '@dicewars/shared';
 import { decrementSpectators } from './spectatorHandlers';
 import { LobbyService } from '../services/LobbyService';
-import { getDb } from '../db/connection';
+import type { AppDatabase } from '../db/connection';
 import { gamePlayers } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { _getWaitingRooms } from './waitingRoom';
@@ -19,6 +19,7 @@ export function setupDisconnectHandler(
   socket: Socket,
   gameNamespace: Namespace,
   gameEngine: GameEngine,
+  db: AppDatabase,
   aiTurnRunner?: import('../services/AITurnRunner').AITurnRunner,
 ): void {
   socket.on('disconnect', () => {
@@ -37,7 +38,7 @@ export function setupDisconnectHandler(
 
     // If no active game engine, this is a waiting room disconnect
     if (!game || game.status !== 'playing') {
-      handleWaitingRoomDisconnect(socket, gameId, userId, gameNamespace);
+      handleWaitingRoomDisconnect(socket, gameId, userId, gameNamespace, db);
       return;
     }
 
@@ -141,22 +142,22 @@ async function handleWaitingRoomDisconnect(
   gameId: string,
   userId: string,
   gameNamespace: Namespace,
+  db: AppDatabase,
 ): Promise<void> {
-  const db = getDb();
-
-  const playerRows = db
-    .select()
-    .from(gamePlayers)
-    .where(eq(gamePlayers.gameId, gameId))
-    .all();
-  const mySlot = playerRows.find((p) => p.userId === userId);
-  if (!mySlot) return;
-
-  console.log(
-    `[WaitingRoom] Player ${mySlot.slotIndex} (${socket.data.userName}) disconnected from waiting room ${gameId}`,
-  );
-
+  // Called fire-and-forget, so the query must stay inside the try: a rejection would crash Node.
   try {
+    const playerRows = db
+      .select()
+      .from(gamePlayers)
+      .where(eq(gamePlayers.gameId, gameId))
+      .all();
+    const mySlot = playerRows.find((p) => p.userId === userId);
+    if (!mySlot) return;
+
+    console.log(
+      `[WaitingRoom] Player ${mySlot.slotIndex} (${socket.data.userName}) disconnected from waiting room ${gameId}`,
+    );
+
     const lobbyService = new LobbyService(db);
     await lobbyService.leaveGame(gameId, userId);
 

@@ -730,4 +730,31 @@ describe('Waiting Room WebSocket', () => {
     expect(readyState.readyPlayers).not.toContain('dc-p2');
     expect(readyState.readyPlayers).toContain('dc-creator');
   });
+
+  it('disconnect frees the slot in the injected database and notifies the room', async () => {
+    const game = await createSeededGame('dc-db-creator', 'DCDbCreator');
+
+    seedUser(db, 'dc-db-p2', 'DCDbP2');
+    const lobbyService = new LobbyService(db);
+    await lobbyService.joinGame(game.id, 'dc-db-p2');
+
+    const creatorClient = await connectAndWait(await createTestToken('dc-db-creator', 'DCDbCreator'));
+    const p2Client = await connectAndWait(await createTestToken('dc-db-p2', 'DCDbP2'));
+
+    for (const client of [creatorClient, p2Client]) {
+      await new Promise<any>((resolve) => {
+        client.emit('game:join', { gameId: game.id }, resolve);
+      });
+    }
+    expect((await lobbyService.getGame(game.id))?.playerCount).toBe(2);
+
+    const leftPromise = new Promise<any>((resolve) => {
+      creatorClient.once('game:playerLeft', resolve);
+    });
+
+    p2Client.disconnect();
+
+    expect(await leftPromise).toEqual({ playerIndex: 1 });
+    expect((await lobbyService.getGame(game.id))?.playerCount).toBe(1);
+  });
 });
