@@ -83,7 +83,7 @@ packages/
 
 | Layer | Tech | Version |
 |-------|------|---------|
-| Runtime | Node.js | 24 (see .nvmrc) |
+| Runtime | Node.js | 26 (see .nvmrc) |
 | Monorepo | npm workspaces | — |
 | Framework | Phaser 3 | ^3.90 |
 | Backend | Hono + Socket.IO | — |
