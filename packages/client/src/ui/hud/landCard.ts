@@ -34,7 +34,7 @@ export function landCard({ state, id, name, visible, player, odds }: LandInfo): 
           'p',
           { class: 'hud-land-power' },
           icon(t.powerUp!),
-          h('span', {}, h('b', {}, power.label), ` ${power.description}`),
+          h('span', {}, h('b', {}, power.label), h('span', {}, ` ${power.description}`)),
         ),
     );
   tones(el, t.owner);

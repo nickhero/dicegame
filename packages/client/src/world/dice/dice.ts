@@ -30,6 +30,9 @@ const NOBODY: BoardFocus = {
 const FALL = 3.7,
   FALL_TIME = 0.3;
 
+/** Seconds until a new number has rolled in. */
+const ROLL = 0.34;
+
 /** From this size on, in pixels of the picture, a die has room for a large number beside it. */
 const ROOMY = 10;
 
@@ -58,7 +61,7 @@ export class DiceTowers implements WorldPart {
   /** On the flat board: the dice that lie on the tiles. */
   private readonly tokens: Tokens | null;
   private readonly floaters: Floater[] = [];
-  private readonly shown: { n: number; t: number; dx: number; dy: number }[];
+  private readonly shown: { n: number; was: number; t: number; dx: number; dy: number }[];
   private placed = '';
   private large = false;
   private views: readonly TerritoryView[] = [];
@@ -80,7 +83,7 @@ export class DiceTowers implements WorldPart {
     this.towers = layout.seats.map(
       (s, id) => new Tower(id, new THREE.Vector3(s.x, heightAt(s.x, s.z), s.z), this.size, flat),
     );
-    this.shown = this.towers.map(() => ({ n: 0, t: 9, dx: 0, dy: flat ? 0 : -15 }));
+    this.shown = this.towers.map(() => ({ n: 0, was: 0, t: 9, dx: 0, dy: flat ? 0 : -15 }));
     this.mesh = new DiceMesh(stage, layout.count * 8 + 48, flat);
     this.crowns = new Crowns(stage, layout.count);
     this.labels = new Labels(stage, layout.count * 3 + 24);
@@ -345,8 +348,16 @@ export class DiceTowers implements WorldPart {
     const s = this.shown[t.id],
       n = t.resting,
       { focus } = this;
-    for (let i = 0; i < t.count; i++) if (t.airborne(i)) this.mesh.put(t.dice[i]);
+    for (let i = 0; i < t.count; i++)
+      if (t.airborne(i)) {
+        // it lands as large as the dice that lie there
+        const d = t.dice[i],
+          high = Math.min(1, Math.max(0, d.p.y - t.base.y - DIE) / FALL);
+        d.s.multiplyScalar(high + ((1 - high) * this.tokens!.width) / DIE);
+        this.mesh.put(d);
+      }
     if (s.n !== n) {
+      s.was = s.n;
       s.n = n;
       s.t = 0;
     }
@@ -356,17 +367,18 @@ export class DiceTowers implements WorldPart {
       k = Math.min(1, s.t / 0.24),
       calm = this.ctx.stage.options.calm;
     s.dx += ((t.selected ? 1 : t.hover ? 0.4 : 0) - s.dx) * Math.min(1, dt * 16);
-    this.tokens!.put(
-      t.base.x,
-      t.base.z,
-      n,
-      t.owner,
-      s.dx,
-      calm ? 0 : Math.sin(k * Math.PI) * 0.16 * (1 - k * 0.4),
-      chosen && !near ? this.tiles!.dim : 0,
-      k < 1 ? (1 - k) * 0.8 : 0,
-      this.relics.sign(t.id),
-    );
+    this.tokens!.put(t.base.x, t.base.z, {
+      count: n,
+      owner: t.owner,
+      lift: s.dx,
+      hop: calm ? 0 : Math.sin(k * Math.PI) * 0.16 * (1 - k * 0.4),
+      back: chosen && !near ? this.tiles!.dim : 0,
+      flash: k < 1 ? 1 - k : 0,
+      was: s.was,
+      roll: s.was && !calm ? 1 - (1 - Math.min(1, s.t / ROLL)) ** 3 : 1,
+      gleam: t.dice[0].gleam,
+      sign: this.relics.sign(t.id),
+    });
   }
 
   private readonly landed = (t: Tower, d: Die, first: boolean): void => {

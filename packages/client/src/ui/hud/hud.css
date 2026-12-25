@@ -84,18 +84,21 @@
   padding-inline: calc(var(--px) * 8);
 }
 /* a low window: the rulers and the way on come first */
-.hud.low .hud-land {
+.hud.scant .hud-land-power span > span {
+  display: none;
+}
+.hud:is(.low, .bare) .hud-land {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
 }
-.hud.low .hud-odds {
+.hud:is(.low, .bare) .hud-odds {
   margin: 0;
 }
-.hud.low :is(.hud-odds em, .hud-odds-meter, .hud-odds-extra) {
+.hud:is(.low, .bare) :is(.hud-odds em, .hud-odds-meter, .hud-odds-extra) {
   display: none;
 }
-.hud.low .hud-land-power {
+.hud:is(.low, .bare) .hud-land-power {
   grid-column: 1 / -1;
 }
 .hud.low .hud-turn {

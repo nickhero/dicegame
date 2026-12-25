@@ -113,8 +113,12 @@ export class Hud {
   /** The land under the pointer, told in the rail; null = none. */
   about(card: HTMLElement | null): void {
     this.land.replaceChildren(...(card ? [card] : []));
-    const rest = this.chronicle.el.offsetHeight - this.land.offsetHeight;
-    this.el.classList.toggle('covered', !!card && rest < 40 * this.px);
+    const { classList } = this.el,
+      room = this.chronicle.el.offsetHeight;
+    // it may take the place of the log, never that of a ruler: what can be spared goes first
+    classList.remove('scant', 'bare');
+    for (const less of ['scant', 'bare']) if (card && this.land.offsetHeight > room) classList.add(less);
+    classList.toggle('covered', !!card && room - this.land.offsetHeight < 40 * this.px);
   }
   /** The dice roll in a tray: the banner is its head. */
   tray({ x, y }: { x: number; y: number }): void {
@@ -136,7 +140,7 @@ export class Hud {
       air = AIR * px;
     this.el.classList.toggle('narrow', narrow);
     // what the rail needs besides the rulers, and for each of them
-    this.el.classList.toggle('low', height / px < 215 + 22 * this.o.players);
+    this.el.classList.toggle('low', height / px < 255 + 22 * this.o.players);
     this.battle.el.classList.toggle('tight', w / px < TIGHT);
     this.el.style.setProperty('--rail', `${rail}px`);
     this.free = { left: rail + 2 * air, top: 2 * air, right: w - 2 * air, bottom: height - 2 * air };

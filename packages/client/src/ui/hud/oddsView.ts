@@ -20,4 +20,10 @@ export function oddsView(o: Odds): HTMLElement {
   );
 }
 /** The same in short, for every land that can be attacked. */
-export const oddsChip = (o: Odds): HTMLElement => h('span', { class: `hud-odds-chip ${o.tone}` }, `${o.percent}%`);
+export const oddsChip = (o: Odds): HTMLElement =>
+  h(
+    'span',
+    { class: `hud-odds-chip ${o.tone}`, style: { '--chance': String(o.percent / 100) } },
+    String(o.percent),
+    h('i', {}, '%'),
+  );

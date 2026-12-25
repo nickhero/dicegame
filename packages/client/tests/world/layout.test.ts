@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { generateMap, SeededRandom, type MapShape } from '@dicewars/shared';
 import { TEXELS, WorldLayout } from '../../src/world/core/layout';
 import { GAP, tileMask, tileSeats } from '../../src/world/flat/tileShape';
-import { cutFor } from '../../src/world/flat/tokens';
+import { cutFor } from '../../src/world/flat/tokenArt';
 
 const make = (shape: MapShape, lands: number, seed: number, grid: 'square' | 'hex', stretch = 1) =>
   new WorldLayout(generateMap(lands, new SeededRandom(seed), grid, shape).territories, stretch, tileSeats);

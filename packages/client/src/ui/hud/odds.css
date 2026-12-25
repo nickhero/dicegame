@@ -64,11 +64,54 @@
   gap: calc(var(--px) * 4);
   color: var(--gold);
 }
+/* a small sign that points at the dice, with the chance once more as a bar */
 .hud-odds-chip {
-  display: block;
-  padding: 0 calc(var(--px) * 3) calc(var(--px) * 1) calc(var(--px) * 4);
-  font: 400 calc(var(--px) * 13.5) / 1.05 var(--font-text);
+  --over: 5;
+  display: flex;
+  align-items: baseline;
+  gap: var(--px);
+  padding: calc(var(--px) * 1) calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 4);
+  font: 500 calc(var(--px) * 13.75) / 0.95 var(--font-label);
   color: var(--odds);
+  background: var(--night);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 var(--ink),
+    0 var(--px) 0 var(--ink),
+    calc(var(--px) * -1) 0 0 var(--ink),
+    var(--px) 0 0 var(--ink),
+    inset 0 var(--px) 0 var(--line);
+}
+.hud-odds-chip > i {
+  font: 400 calc(var(--px) * 13.5) / 0.95 var(--font-text);
+  opacity: 0.75;
+}
+.hud-odds-chip::before {
+  content: '';
+  position: absolute;
+  inset: auto calc(var(--px) * 3) calc(var(--px) * 2);
+  height: calc(var(--px) * 2);
+  background: linear-gradient(to right, var(--odds) calc(var(--chance) * 100%), var(--line) 0);
+}
+.hud-odds-chip::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--px) * 2.5);
+  top: 100%;
+  width: calc(var(--px) * 5);
+  height: calc(var(--px) * 3);
   background: var(--ink);
-  box-shadow: 0 var(--px) 0 rgb(7 11 26 / 0.5);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 34%,
+    80% 34%,
+    80% 67%,
+    60% 67%,
+    60% 100%,
+    40% 100%,
+    40% 67%,
+    20% 67%,
+    20% 34%,
+    0 34%
+  );
 }
