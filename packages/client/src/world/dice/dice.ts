@@ -84,7 +84,7 @@ export class DiceTowers implements WorldPart {
       (s, id) => new Tower(id, new THREE.Vector3(s.x, heightAt(s.x, s.z), s.z), this.size, flat),
     );
     this.shown = this.towers.map(() => ({ n: 0, was: 0, t: 9, dx: 0, dy: flat ? 0 : -15 }));
-    this.mesh = new DiceMesh(stage, layout.count * 8 + 48, flat);
+    this.mesh = new DiceMesh(stage, layout.count * 8 + 48);
     this.crowns = new Crowns(stage, layout.count);
     this.labels = new Labels(stage, layout.count * 3 + 24);
     this.shards = new Shards(stage, heightAt);
@@ -210,12 +210,24 @@ export class DiceTowers implements WorldPart {
 
   // ── for fights and effects ──
 
+  /** How large the dice are that lie on the board, 1 = `DIE`. */
+  get worn(): number {
+    return this.tokens ? this.tokens.width / DIE : this.size;
+  }
+  /** Seen from straight above, only its size tells how high a die flies: the factor for a height. */
+  loom(y: number): number {
+    return this.tokens ? 1 + 0.13 * (Math.max(0, Math.min(2, y)) + Math.max(0, y - 2) * 0.25) : 1;
+  }
   /** Hands the dice of a tower over: it stands empty, and `sync` leaves it alone until `giveBack`. */
   lend(id: number): Pose[] {
-    const t = this.towers[id];
+    const t = this.towers[id],
+      out = t.take(),
+      { worn } = this;
     t.held = true;
     this.aim();
-    return t.take();
+    // a token is a stack, too
+    if (this.tokens) out.forEach((d, i) => (d.p.y = t.base.y + (i + 0.5) * DIE * worn));
+    return out;
   }
   giveBack(...ids: number[]): void {
     for (const id of ids) this.towers[id].held = false;
@@ -326,6 +338,8 @@ export class DiceTowers implements WorldPart {
         Math.floor(time * 0.31 + chance(t.id, 9)) !== Math.floor((time - dt) * 0.31 + chance(t.id, 9))
       )
         t.gleam();
+      if (this.tokens)
+        Object.assign(t.stackUp, this.tokens.stack(t.resting, this.shown[t.id].dx), { size: this.tokens.width / DIE });
       t.update(dt, time, calm, this.landed);
       if (this.tokens) {
         this.lay(t, dt);
@@ -350,10 +364,8 @@ export class DiceTowers implements WorldPart {
       { focus } = this;
     for (let i = 0; i < t.count; i++)
       if (t.airborne(i)) {
-        // it lands as large as the dice that lie there
-        const d = t.dice[i],
-          high = Math.min(1, Math.max(0, d.p.y - t.base.y - DIE) / FALL);
-        d.s.multiplyScalar(high + ((1 - high) * this.tokens!.width) / DIE);
+        const d = t.dice[i];
+        d.s.multiplyScalar(this.loom(d.p.y - t.base.y - DIE / 2));
         this.mesh.put(d);
       }
     if (s.n !== n) {

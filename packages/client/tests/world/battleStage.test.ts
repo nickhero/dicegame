@@ -5,6 +5,7 @@ import type { BattleAnimationData } from '../../src/controllers/GameController';
 import type { Atmosphere } from '../../src/world/atmosphere/atmosphere';
 import type { Director } from '../../src/world/atmosphere/director';
 import { BattleStage } from '../../src/world/battle/battle';
+import { extent, overlap, turnAxes, type Cube } from '../../src/world/battle/cubes';
 import { BoardEffects } from '../../src/world/battle/effects';
 import type { Audio, BattleBeat, BattleOptions, BoardContext, Cue, TerritoryView } from '../../src/world/contract';
 import { CameraRig } from '../../src/world/core/camera';
@@ -12,6 +13,8 @@ import { TerritoryField } from '../../src/world/core/field';
 import { WorldLayout } from '../../src/world/core/layout';
 import type { Stage } from '../../src/world/core/stage';
 import { DiceTowers } from '../../src/world/dice/dice';
+import { DIE } from '../../src/world/dice/slots';
+import type { Tiles } from '../../src/world/flat/tiles';
 import { BARE, PLUS } from '../../src/world/dice/plates';
 
 const land = (id: number, x: number): Territory =>
@@ -25,7 +28,7 @@ const land = (id: number, x: number): Territory =>
 const layout = new WorldLayout([land(0, 5), land(1, 9)]);
 
 /** A stage without a graphics card: scenes, camera and lists, but nothing is drawn. */
-function bench(calm = false) {
+function bench(calm = false, map = false) {
   const solid = new THREE.Scene(),
     stage = {
       solid,
@@ -62,7 +65,7 @@ function bench(calm = false) {
         cues.push(c);
       },
     } as unknown as Audio,
-    dice = new DiceTowers(ctx),
+    dice = new DiceTowers(ctx, null, map ? ({ back: new THREE.Color(), dim: 0 } as unknown as Tiles) : null),
     shared = { ctx, dice, atmosphere: {} as Atmosphere, audio },
     battle = new BattleStage({
       ...shared,
@@ -103,6 +106,21 @@ const show = (o: Partial<BattleOptions> = {}): BattleOptions => ({
   defenderColor: PLAYER_COLORS[1],
   ...o,
 });
+/** The dice of a fight as they are drawn: moved towards the eye by `near`. */
+const drawn = (dice: DiceTowers, { now: v }: CameraRig): Cube[] => {
+  const eye = new THREE.Vector3(
+    Math.sin(v.yaw) * Math.cos(v.pitch),
+    Math.sin(v.pitch),
+    Math.cos(v.yaw) * Math.cos(v.pitch),
+  );
+  return [...dice.loose, ...dice.towers.flatMap((t) => t.dice.filter((_, i) => i < t.count && t.airborne(i)))].map(
+    (d) => {
+      const axes = new Float64Array(9);
+      turnAxes(axes, d.q);
+      return { p: d.p.clone().addScaledVector(eye, d.near), axes, h: (d.s.x * DIE) / 2 };
+    },
+  );
+};
 const counts = (d: DiceTowers) => d.towers.map((t) => [t.owner, t.count]);
 
 describe('BattleStage', () => {
@@ -139,6 +157,65 @@ describe('BattleStage', () => {
       false,
     );
     expect(b.dice.towers.some((t) => t.busy)).toBe(false);
+  });
+  for (const map of [true, false])
+    for (const spotlight of [true, false])
+      it(`never shows a die inside another one, ${map ? 'on the map' : 'in the world'}, ${spotlight ? 'watched' : 'quick'}`, async () => {
+        const b = bench(false, map),
+          n = new THREE.Vector3();
+        b.stage.rig.cut({ x: 0, z: 0, height: 9, yaw: 0, pitch: map ? Math.PI / 2 : 0.92 });
+        for (const [a, d, won, borrowed] of [
+          [8, 8, true, 0],
+          [3, 7, false, 0],
+          [6, 2, true, 2],
+        ] as const) {
+          b.dice.sync(
+            [
+              { owner: 0, dice: a, visible: true, powerUp: borrowed ? 'charge' : undefined },
+              { owner: 1, dice: d, visible: true },
+            ],
+            true,
+          );
+          await b.run(0.1);
+          let over = false;
+          void b.battle
+            .play(
+              fight(won, {
+                attackerDice: Array(a + borrowed).fill(4),
+                defenderDice: Array(d).fill(3),
+                attackerTotal: (a + borrowed) * 4,
+                defenderTotal: d * 3,
+              }),
+              show({ spotlight }),
+            )
+            .then(() => (over = true));
+          for (let k = 0; k < 300 && !over; k++) {
+            await b.run(1 / 60);
+            await Promise.resolve();
+            const all = drawn(b.dice, b.stage.rig);
+            all.forEach((c, i) => {
+              for (let j = i + 1; j < all.length; j++)
+                expect(overlap(c, all[j], n) / (2 * Math.min(c.h, all[j].h))).toBeLessThan(0.15);
+            });
+          }
+          expect(over).toBe(true);
+          await b.run(1);
+        }
+      });
+  it('gets up from the map as the stack that lies there', async () => {
+    const b = bench(false, true);
+    b.stage.rig.cut({ x: 0, z: 0, height: 9, yaw: 0, pitch: Math.PI / 2 });
+    await b.run(0.1);
+    void b.battle.play(fight(true), show());
+    await b.run(1 / 60);
+    const mine = drawn(b.dice, b.stage.rig)
+      .slice(0, 5)
+      .sort((p, q) => p.p.y - q.p.y);
+    mine.slice(1).forEach((c, i) => {
+      // each lies on the one below, a step farther north
+      expect(c.p.y - mine[i].p.y).toBeGreaterThan(extent(c, 1) + extent(mine[i], 1) - 0.02);
+      expect(mine[i].p.z - c.p.z).toBeGreaterThan(0.02);
+    });
   });
   it('sends one die of a beaten attacker home', async () => {
     const b = bench();

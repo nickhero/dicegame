@@ -102,13 +102,11 @@ export class DiceMesh {
   private readonly light: THREE.InstancedBufferAttribute;
   private readonly material: THREE.ShaderMaterial;
   private readonly m = new THREE.Matrix4();
-  private readonly grow = new THREE.Vector3();
   private n = 0;
 
   constructor(
     private readonly stage: Stage,
     private readonly capacity: number,
-    private readonly fromAbove = false,
   ) {
     const g = dieGeometry(DIE, 0.075),
       dyn = () =>
@@ -141,8 +139,6 @@ export class DiceMesh {
     const i = this.n;
     if (i >= this.capacity || d.s.x <= 0.001) return;
     this.mesh.setMatrixAt(i, this.m.compose(d.p, d.q, d.s));
-    // seen from straight above, only its size tells how high a die flies
-    if (this.fromAbove) this.mesh.setMatrixAt(i, this.m.scale(this.grow.setScalar(1 + Math.max(0, d.p.y) * 0.13)));
     this.look.setXYZW(i, d.row, d.group, d.ghost, d.near);
     this.light.setXYZW(i, d.lit, d.flash, d.gild, d.gleam);
     this.n++;

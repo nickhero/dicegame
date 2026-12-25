@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { playerRow } from '../core/ramps';
 import { newDie, type Die } from './mesh';
-import { DIE, restPose, splitOf, type Pose } from './slots';
+import { lying } from './faces';
+import { DIE, chance, restPose, splitOf, type Pose } from './slots';
 
 /** A die on its way into the tower: thrown from a pose, it falls into its slot. */
 interface Flight {
@@ -13,6 +14,10 @@ interface Flight {
   turns: number;
   landed: boolean;
   size: number;
+  /** How far in front of everything it starts. */
+  near: number;
+  /** It can be seen where it is until it leaves. */
+  waits: boolean;
 }
 
 export interface Arrival {
@@ -21,11 +26,17 @@ export interface Arrival {
   dur: number;
   /** units per second², decides how high the arc is */ g: number;
   turns: number;
+  /** it lies somewhere, this far in front of everything, and flies from there; without it, it comes out of nowhere */
   near?: number;
   /** how big it is when it leaves; it lands in the size of the tower */ size?: number;
 }
 
+/** From one die to the next in front of it, in sizes: none reaches so far, however it is turned and wherever it is on its way. */
+const LAYER = 3.4 * DIE;
+
 const REST: Pose = { p: new THREE.Vector3(), q: new THREE.Quaternion() };
+/** What the uppermost die of a token shows when it gets up. */
+const TOPS_FLAT = [6, 5, 3];
 const Q = new THREE.Quaternion();
 const smooth = (k: number) => k * k * (3 - 2 * k);
 
@@ -68,6 +79,8 @@ export class Tower {
   private gleamAt = 9;
   /** 0..1, how far the crown of a full garrison has grown. */
   crown = 0;
+  /** On the flat board: how large its dice are drawn, and how far north of the seat the lowest and every further one lies. */
+  readonly stackUp = { size: 1, first: 0, step: 0 };
 
   constructor(
     readonly id: number,
@@ -91,10 +104,14 @@ export class Tower {
   /** Dice that come flying and take the next free slots. */
   receive(owner: number, arrivals: readonly Arrival[]): void {
     this.owner = owner;
-    for (const a of arrivals) {
+    arrivals.forEach((a, k) => {
       if (this.count >= 8) return;
       const i = this.count++,
-        r = Math.sin(i * 7.7 + this.id * 3.1);
+        r = Math.sin(i * 7.7 + this.id * 3.1),
+        size = a.size ?? this.size,
+        waits = a.near !== undefined,
+        // who comes later flies in front: dice that meet on their way never cut into each other
+        near = (a.near ?? 0) + (waits || this.flat ? k * LAYER * size : 0);
       this.flights[i] = {
         t: -a.delay,
         dur: a.dur,
@@ -103,10 +120,12 @@ export class Tower {
         axis: new THREE.Vector3(r, 0.35, Math.cos(i * 5.3 + this.id)).normalize(),
         turns: a.turns,
         landed: false,
-        size: a.size ?? this.size,
+        size,
+        near,
+        waits,
       };
-      this.dice[i].near = a.near ?? 0;
-    }
+      this.dice[i].near = near;
+    });
   }
   /** Takes the upper `n` dice away and says where they were. */
   take(n = this.count): Pose[] {
@@ -141,7 +160,7 @@ export class Tower {
   }
   airborne(i: number): boolean {
     const f = this.flights[i];
-    return f !== null && !f.landed && f.t >= 0;
+    return f !== null && !f.landed && (f.t >= 0 || f.waits);
   }
   get busy(): boolean {
     for (let i = 0; i < this.count; i++) if (this.flights[i]) return true;
@@ -188,7 +207,12 @@ export class Tower {
       const d = this.dice[i],
         h = (i % 4) + 0.5;
       restPose(this.id, i, this.flat ? 0 : this.split, REST);
-      if (this.flat) REST.p.set(0, DIE / 2, 0);
+      if (this.flat) {
+        const { first, step } = this.stackUp;
+        REST.p.set((chance(this.id, i, 7) - 0.5) * 0.03, DIE / 2, -first - step * i);
+        // a token lies straight
+        REST.q.copy(lying(TOPS_FLAT[(this.id + i) % 3], Math.round(chance(this.id, i, 8) * 4) * (Math.PI / 2)));
+      }
       const bend = (h / 4) ** 2;
       d.p.set(
         this.base.x + REST.p.x * size + this.leanX * bend + shiver * bend,
@@ -230,8 +254,9 @@ export class Tower {
         .copy(f.from.q)
         .slerp(REST.q, smooth(k))
         .premultiply(Q.setFromAxisAngle(f.axis, f.turns * Math.PI * 2 * k));
-      d.near *= Math.exp(-dt * 7 * k);
-      d.s.setScalar(f.size + (this.size - f.size) * k);
+      // seen from above nothing tells who is in front but this, up to the end
+      d.near = f.near * (this.flat ? 1 : 1 - k ** 3);
+      d.s.setScalar(f.size + ((this.flat ? this.stackUp.size : this.size) - f.size) * k);
       return;
     }
     if (!f.landed) {

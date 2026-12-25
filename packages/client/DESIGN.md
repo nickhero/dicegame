@@ -63,6 +63,7 @@ reflection → solid world (colour, normal, group) → outlines → glow → blo
 - **One rail** holds all of the interface in a match, top to bottom: whose turn, the rulers, what has happened, what can be done, the small things. The land under the pointer is described there, too: it may take the place of the log, never that of a ruler, and says less when there is less room. On the board lies only what must be compared there: the chances of the targets and the dice of a fight.
 - **Choosing**: the chosen land has a full ivory line, its targets a dashed one that runs; the rest steps back. A short gold arrow crosses the border to the target under the pointer and keeps clear of the dice.
 - A fight of the player rolls in a dark tray beside both lands, in both looks: attacker left, defender right, never over the two lands or the small map as long as there is room (`battle/tray.ts`). Quick fights of others roll over the border and are told in the rail.
+- **No die is ever inside another one**, from the first moment a tower or a token gets up to the last die that comes home. Dice are thrown as cubes that hit each other as cubes (`battle/cubes.ts`, `battle/tumble.ts`): the uppermost leaves first and flies farthest (`battle/throws.ts`), each grows on its own way and not in the stack, and the rim of the tray holds them. What only looks close passes in layers of its own, one die in front of the other (`near`). `tests/world/battleStage.test.ts` looks at every picture of a fight, in both looks.
 
 ## Look
 

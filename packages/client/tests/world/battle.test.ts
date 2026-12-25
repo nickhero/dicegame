@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import type { BattleAnimationData } from '../../src/controllers/GameController';
+import { extent, overlap, turnAxes, type Cube } from '../../src/world/battle/cubes';
 import { ranks, rowsOf, CELL } from '../../src/world/battle/ranks';
 import { Schedule } from '../../src/world/battle/schedule';
 import { beats, bonusOf, timing } from '../../src/world/battle/script';
+import { deal, field } from '../../src/world/battle/throws';
 import { painted, sample, tumble, type Throw } from '../../src/world/battle/tumble';
 import { FACE, valueTowards } from '../../src/world/dice/faces';
 import { DIE } from '../../src/world/dice/slots';
@@ -70,6 +72,99 @@ describe('thrown dice', () => {
     const a = tumble(throws(6), 0.9, ground, 9),
       b = tumble(throws(6), 0.9, ground, 9);
     expect(a.tracks[2].data).toEqual(b.tracks[2].data);
+  });
+});
+
+/** Two towers that throw their dice into a tray, as a fight does it: small dice that grow on their way. */
+const tray = { u: 4.6, v: 1.25 };
+function duel(attackers: number, defenders: number, dx: number, dz: number): Throw[] {
+  return [attackers, defenders].flatMap((n, k) => {
+    const s = k ? 1 : -1,
+      from = Array.from({ length: n }, (_, i) => ({
+        p: new THREE.Vector3(
+          dx + s * 1.4 + (i < 4 ? -0.3 : 0.3),
+          0.6 + (i % 4) * DIE * 0.5,
+          dz + Math.sin(i * 7 + k) * 0.01,
+        ),
+        q: new THREE.Quaternion(),
+      })),
+      lots = deal(
+        from.map((f) => f.p),
+        field(n, rowsOf(n).length).map((c) => ({ x: s * c.u, z: c.v })),
+      );
+    return lots.map(({ turn, x, z }, i): Throw => {
+      const delay = turn * 0.024 + k * 0.06;
+      return {
+        from: from[i],
+        delay,
+        x,
+        z,
+        flight: 0.42,
+        size: (t) => 0.5 + 0.5 * Math.max(0, Math.min(1, (t - delay) / 0.38)),
+      };
+    });
+  });
+}
+
+describe('dice that fly and roll together', () => {
+  const seconds = 0.92,
+    frames = seconds * 60;
+  for (const [a, d, x, z] of [
+    [8, 8, 1, 7],
+    [8, 3, -6, 4],
+    [2, 6, 9, -2],
+    [5, 5, 0, -8],
+  ])
+    it(`are never inside one another: ${a} against ${d}`, () => {
+      const pose = { p: new THREE.Vector3(), q: new THREE.Quaternion() },
+        none = new THREE.Quaternion(),
+        n = new THREE.Vector3();
+      for (let seed = 1; seed <= 8; seed++) {
+        const list = duel(a, d, x, z),
+          fall = tumble(list, seconds, { heightAt: () => 0.5, x: 0, z: 0, radius: 1.9, tray }, seed),
+          was = list.map((t) => t.from.p.clone());
+        for (let f = 0; f <= frames; f++) {
+          const cubes = fall.tracks.map((t, i): Cube => {
+            sample(t, f / 60, none, pose);
+            const axes = new Float64Array(9);
+            turnAxes(axes, pose.q);
+            // nor does one leap from here to there
+            expect(pose.p.distanceTo(was[i])).toBeLessThan(0.75);
+            was[i].copy(pose.p);
+            return { p: pose.p.clone(), axes, h: (DIE / 2) * list[i].size!(f / 60, pose.p.y) };
+          });
+          cubes.forEach((c, i) => {
+            for (let j = i + 1; j < cubes.length; j++)
+              expect(overlap(c, cubes[j], n) / (2 * Math.min(c.h, cubes[j].h))).toBeLessThan(0.12);
+          });
+          if (f < frames) continue;
+          // in the end all lie in the tray, side by side
+          cubes.forEach((c, i) => {
+            expect(Math.abs(c.p.x) + extent(c, 0)).toBeLessThan(tray.u + 0.02);
+            expect(Math.abs(c.p.z) + extent(c, 2)).toBeLessThan(tray.v + 0.02);
+            for (let j = i + 1; j < cubes.length; j++) expect(overlap(c, cubes[j], n)).toBeLessThan(0.02);
+          });
+        }
+      }
+    });
+  it('leave from the top, and the first one flies farthest', () => {
+    const from = [0, 1, 2].map((y) => ({ x: 0, y, z: 0 })),
+      lots = deal(from, [
+        { x: 3, z: 0 },
+        { x: 5, z: 0 },
+        { x: 4, z: 0 },
+      ]);
+    expect(lots.map((l) => l.turn)).toEqual([2, 1, 0]);
+    expect(lots.map((l) => l.x)).toEqual([3, 4, 5]);
+  });
+  it('have places of their own to come down', () => {
+    for (let n = 1; n <= 10; n++) {
+      const all = field(n, rowsOf(n).length);
+      expect(all).toHaveLength(n);
+      all.forEach((p, i) =>
+        all.slice(i + 1).forEach((q) => expect(Math.hypot(p.u - q.u, p.v - q.v)).toBeGreaterThan(DIE * Math.SQRT2)),
+      );
+    }
   });
 });
 

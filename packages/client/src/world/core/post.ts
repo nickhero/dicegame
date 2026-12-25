@@ -84,6 +84,8 @@ export class PostChain {
           float dist = length(w.xz * vec2(.86, 1.)) * mix(uHazeFront, 1., smoothstep(-9., 6., deep)) + max(deep, 0.) * .16 + (bank - .5) * 9., toLight = dot(normalize(w.xz + .001), uHazeDir);
           float far = smoothstep(uHazeRange.x, uHazeRange.y, dist + max(toLight, 0.) * 1.5) * uHazeAmount * (1. - smoothstep(1., 1.5, max(c.r, max(c.g, c.b))));
           float torn = vnoise(vec2(across * 2.4 + uTime * .1, deep * 7.)) - .5;
+          // what floats this high is drawn in front of everything (the dice of a fight): no mist lies before it
+          far *= 1. - smoothstep(5., 8., w.y);
           far = floor(far * 6. + torn * .7 + .5) / 6.;
           c = mix(c, mix(uHaze, uHazeSun, floor(smoothstep(-.1, 1., toLight + (bank - .5) * .8) * 5. + torn + .5) / 5.), clamp(far, 0., 1.));
         }

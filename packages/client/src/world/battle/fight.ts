@@ -7,13 +7,15 @@ import { playerRgb, playerRow, rampRgb } from '../core/ramps';
 import type { DiceTowers } from '../dice/dice';
 import { lying, showing } from '../dice/faces';
 import { newDie, type Die } from '../dice/mesh';
-import { restPose, splitOf, type Pose } from '../dice/slots';
+import { DIE, restPose, splitOf, type Pose } from '../dice/slots';
 import { bright, dust, panOf, sparks } from '../dice/sparks';
 import type { Arrival } from '../dice/tower';
 import type { Magic, Spell } from './magic';
-import { ranks, type Cell, type Ranks } from './ranks';
+import { overlap, turnAxes, type Cube } from './cubes';
+import { ranks, rowsOf, type Cell, type Ranks } from './ranks';
 import { beats, bonusOf, timing, type Timing } from './script';
-import { RATE, painted, sample, tumble, type Track, type Throw } from './tumble';
+import { deal, field } from './throws';
+import { painted, sample, tumble, type Track, type Throw } from './tumble';
 
 export interface FightDeps {
   ctx: BoardContext;
@@ -37,6 +39,13 @@ interface Fighter {
   ghost: boolean;
   broken: boolean;
   pose: Pose;
+  /** How large it is on its way, at a moment of the throw and a height. */
+  size: (time: number, y: number) => number;
+}
+interface Start {
+  from: Pose;
+  ghost: boolean;
+  side: Side;
 }
 
 const clamp = (k: number) => Math.max(0, Math.min(1, k));
@@ -48,9 +57,10 @@ const grown = (p: { x: number; y: number; z: number }, by: Place, k: number) =>
 const newPose = (): Pose => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() });
 const IVORY = rampRgb('bone', 7),
   EMBER = rampRgb('ember', 5);
-/** Rank dice stand this far in front of everything else, the dark behind them a little less. */
-const NEAR = 9,
-  VEIL = 8;
+/** The dark behind the dice of a fight stands this far in front of everything else. */
+const VEIL = 8;
+/** A die takes this long into its rank. */
+const RISE = 0.26;
 
 interface Place {
   x: number;
@@ -81,6 +91,11 @@ export class Fight {
   /** The middle of the upper edge of the tray. */
   private head: THREE.Vector3 | null = null;
   private readonly large: number;
+  /**
+   * How far in front of everything else, seen along the view: the ground of the tray, the ranks, how much farther a die
+   * starts its way into them, and what belongs in front of all dice. So no die on its way cuts into another one.
+   */
+  private readonly near: { pit: number; rank: number; arc: number; front: number };
   private readonly player: Record<Side, number>;
   private readonly rgb: Record<Side, [number, number, number]>;
   private readonly right = new THREE.Vector3();
@@ -128,6 +143,7 @@ export class Fight {
     );
     this.large = Math.max(show ? 0.9 : 0.75, Math.min(2, d.director.free.deep / (show ? 13.5 : 16)));
     this.pit = show ? this.beside(a, b) : this.front;
+    this.near = this.planes();
     const charged = d.dice.relics.has(a, 'charge'),
       throws = [...this.muster('attacker', a, charged), ...this.muster('defender', b, false)];
     this.throwDice(throws);
@@ -186,8 +202,19 @@ export class Fight {
     this.up.crossVectors(this.eye, this.right);
   }
 
+  private planes(): Fight['near'] {
+    const { plan: p, large: k, eye } = this,
+      // the tray lies aslant: its far edge is behind its middle, its near edge in front
+      slope = ((this.half().v * k) / eye.y) * Math.hypot(eye.x, eye.z),
+      gap = (at: readonly number[]) => (at.length > 1 ? at[1] - at[0] : RISE),
+      pit = VEIL + 0.8 * eye.y + slope + 0.6 * k,
+      rank = pit + slope + 1.8 * k,
+      arc = Math.min(24, (1.5 * k * RISE) / Math.min(gap(p.attacker), gap(p.defender)));
+    return { pit, rank, arc, front: rank + arc + 2.4 * k };
+  }
+
   /** Takes the dice of a side out of its tower. More dice than stand there are borrowed ones: they come out of the relic. */
-  private muster(side: Side, id: number, charged: boolean): { from: Pose; ghost: boolean; side: Side }[] {
+  private muster(side: Side, id: number, charged: boolean): Start[] {
     const { dice } = this.d,
       t = dice.towers[id],
       n = this.data[side === 'attacker' ? 'attackerDice' : 'defenderDice'].length,
@@ -196,71 +223,98 @@ export class Fight {
     const own = n - extra;
     if (side === 'attacker') this.army = own;
     if (charged) dice.relics.consume(id);
-    return Array.from({ length: n }, (_, i) => {
-      if (i >= own)
-        return {
-          from: {
-            p: dice.relics.spot(id).add(new THREE.Vector3(i % 2 ? 0.25 : -0.25, 0.3, 0)),
-            q: lying(1 + (i % 6), i),
-          },
-          ghost: true,
-          side,
-        };
+    const out: Start[] = Array.from({ length: own }, (_, i) => {
       const p = standing[i] ?? restPose(id, i, splitOf(own));
       if (!standing[i]) p.p.multiplyScalar(t.size).add(t.base);
       return { from: p, ghost: false, side };
     });
+    if (!extra) return out;
+    // borrowed dice come into being beside the relic, on the far side of the tower, where nothing stands yet
+    const p = dice.relics.spot(id),
+      x = p.x - t.base.x,
+      z = p.z - t.base.z,
+      l = Math.hypot(x, z),
+      far = l > 0.05 ? { x: x / l, z: z / l } : { x: 1, z: 0 },
+      cube = (from: Pose): Cube => {
+        const axes = new Float64Array(9);
+        turnAxes(axes, from.q);
+        return { p: from.p, axes, h: (DIE / 2) * dice.worn * 1.05 };
+      };
+    for (let i = 0; i < extra; i++) {
+      const from = { p: p.clone().setY(p.y + 0.3), q: lying(1 + (i % 6), i) },
+        me = cube(from);
+      for (let k = 0; k < 40 && out.some((o) => overlap(cube(o.from), me, this.to) > 0); k++) {
+        from.p.x += far.x * 0.06;
+        from.p.z += far.z * 0.06;
+      }
+      out.push({ from, ghost: true, side });
+    }
+    return out;
   }
 
-  private throwDice(all: { from: Pose; ghost: boolean; side: Side }[]): void {
+  private throwDice(all: Start[]): void {
     const { plan, pit: f, large, data, d } = this,
-      count = { attacker: 0, defender: 0 },
+      show = this.o.spotlight,
       throws: Throw[] = [],
-      flight = this.o.spotlight ? 0.42 : 0.26;
-    // the upper dice go first
-    for (const x of all) {
-      const i = count[x.side]++,
-        n = data[x.side === 'attacker' ? 'attackerDice' : 'defenderDice'].length,
-        s = x.side === 'attacker' ? -1 : 1,
-        lane = (i % 5) - Math.min(4, n - 1) / 2,
-        deep = 0.75 + Math.floor(i / 5) * 0.75 + Math.sin(i * 9.1) * 0.15;
-      throws.push({
+      sizes: Fighter['size'][] = [],
+      flight = show ? 0.42 : 0.27,
+      small = d.dice.worn;
+    for (const side of ['attacker', 'defender'] as const) {
+      const mine = all.filter((x) => x.side === side),
+        s = side === 'attacker' ? -1 : 1,
         // large dice roll as if everything else were small
-        from: { p: grown(x.from.p, f, 1 / large), q: x.from.q },
-        delay: (n - 1 - i) * (this.o.spotlight ? 0.022 : 0.01) + (x.side === 'defender' && this.o.spotlight ? 0.06 : 0),
-        flight: flight + (i % 3) * 0.02,
-        x: f.x + f.nx * s * deep - f.nz * lane * 0.6,
-        z: f.z + f.nz * s * deep + f.nx * lane * 0.6,
+        from = mine.map((x) => ({ p: grown(x.from.p, f, 1 / large), q: x.from.q })),
+        places = (show ? field(mine.length, rowsOf(mine.length).length) : field(mine.length, 4, 0.8)).map((c) => ({
+          x: f.x + f.nx * s * c.u - f.nz * c.v,
+          z: f.z + f.nz * s * c.u + f.nx * c.v,
+        }));
+      deal(
+        from.map((x) => x.p),
+        places,
+      ).forEach(({ turn, x, z }, i) => {
+        const delay = turn * (show ? 0.024 : 0.014) + (s > 0 && show ? 0.06 : 0),
+          // it grows on its way, not in its tower: there is no room for that
+          size: Fighter['size'] = (time, y) => {
+            const k = smooth(clamp((time - delay) / (flight * 0.9)));
+            return (
+              (small + (large - small) * k) *
+              (1 + (d.dice.loom(y) - 1) * k) *
+              (mine[i].ghost ? Math.max(0.02, clamp((time + plan.leap) * 7)) : 1)
+            );
+          };
+        sizes.push(size);
+        throws.push({
+          from: from[i],
+          delay,
+          flight,
+          x,
+          z,
+          size: (time, y) => size(time, f.y + (y - f.y) * large) / large,
+        });
       });
     }
-    const fall = tumble(
-      throws,
-      plan.settled - plan.leap,
-      { heightAt: this.head ? () => f.y : d.ctx.heightAt, x: f.x, z: f.z, radius: 1.9 },
-      data.attackerId * 97 + data.defenderId * 31 + data.attackerTotal,
-    );
-    const tray = this.head && this.half(),
-      wall = (p: number, to: number) =>
-        Math.abs(p) > to ? Math.sign(p) * Math.max(0, to - (Math.abs(p) - to) * 0.6) : p;
-    fall.tracks.forEach(({ data: at, frames }, n) => {
-      const down = throws[n].delay + throws[n].flight;
-      for (let i = 0; i < frames; i++) {
-        const k = i * 7;
-        let x = at[k] - f.x,
-          z = at[k + 2] - f.z;
-        // once it is down, the rim of the tray sends a die back
-        if (tray && i / RATE > down) {
-          x = wall(x, tray.u - 0.62);
-          z = wall(z, tray.v - 0.62);
-        }
-        at[k] = f.x + x * large;
+    const { u, v } = this.half(),
+      fall = tumble(
+        throws,
+        plan.settled - plan.leap,
+        {
+          heightAt: this.head ? () => f.y : d.ctx.heightAt,
+          x: f.x,
+          z: f.z,
+          radius: 1.9,
+          tray: this.head ? { u: u - 0.14, v: v - 0.14 } : undefined,
+        },
+        data.attackerId * 97 + data.defenderId * 31 + data.attackerTotal,
+      );
+    for (const { data: at } of fall.tracks)
+      for (let k = 0; k < at.length; k += 7) {
+        at[k] = f.x + (at[k] - f.x) * large;
         at[k + 1] = f.y + (at[k + 1] - f.y) * large;
-        at[k + 2] = f.z + z * large;
+        at[k + 2] = f.z + (at[k + 2] - f.z) * large;
       }
-    });
     // every die takes the free place in its rank nearest to where it lies, and with it the value rolled for that place
     for (const side of ['attacker', 'defender'] as const) {
-      const mine = all.map((x, i) => ({ ...x, track: fall.tracks[i] })).filter((x) => x.side === side),
+      const mine = all.map((x, i) => ({ ...x, track: fall.tracks[i], size: sizes[i] })).filter((x) => x.side === side),
         cells = this.layout[side],
         values = side === 'attacker' ? data.attackerDice : data.defenderDice;
       cells.forEach((cell, i) => {
@@ -290,6 +344,7 @@ export class Fight {
           ghost: m.ghost,
           broken: false,
           pose: newPose(),
+          size: m.size,
         });
       });
     }
@@ -377,7 +432,7 @@ export class Fight {
           power: 0,
           a: this.rgb.attacker,
           b: this.rgb.defender,
-          near: NEAR + 0.6,
+          near: this.near.front + 0.6,
         });
       });
     this.at(p.verdict, () => this.verdict());
@@ -398,7 +453,7 @@ export class Fight {
       blue = [0.45, 0.85, 1.15] as const;
     dice.relics.consume(id);
     if (this.o.spotlight)
-      magic.cast({ kind: 'dome', x: c.x, y: c.y, z: c.z, size: 2.1, life: 1.1, a: blue, near: NEAR + 0.8 });
+      magic.cast({ kind: 'dome', x: c.x, y: c.y, z: c.z, size: 2.1, life: 1.1, a: blue, near: this.near.front + 0.8 });
     else {
       const b = dice.towers[id].base;
       magic.cast({ kind: 'dome', x: b.x, y: b.y + 0.7, z: b.z, size: 1.4, life: 0.5, a: blue });
@@ -421,7 +476,9 @@ export class Fight {
   }
   /** The same spot on the screen, but in front of the veil: sparks belong to the ranks. */
   private close(p: THREE.Vector3): THREE.Vector3 {
-    return p.clone().addScaledVector(this.eye, this.o.spotlight && this.t > this.plan.settled ? NEAR + 0.6 : 0.6);
+    return p
+      .clone()
+      .addScaledVector(this.eye, this.o.spotlight && this.t > this.plan.settled ? this.near.front + 0.6 : 0.6);
   }
 
   private verdict(): void {
@@ -432,7 +489,7 @@ export class Fight {
       show = o.spotlight,
       calm = stage.options.calm;
     const c = show ? this.meet(new THREE.Vector3()) : new THREE.Vector3(this.front.x, this.front.y + 0.4, this.front.z),
-      near = show ? NEAR + 1 : 2.5,
+      near = show ? this.near.front + 1 : 2.5,
       pan = panOf(stage, c),
       win = this.rgb[won],
       k = show ? 1 : 0.6,
@@ -503,7 +560,7 @@ export class Fight {
               vx: nx * s * 3.4,
               vz: nz * s * 3.4,
               vy: 1.4,
-              near: show ? NEAR : 1.5,
+              near: show ? this.near.front : 1.5,
             });
           sparks(stage, this.close(p), bright(this.rgb[lost], 1.3), show ? 9 : 4, 5, { life: 0.5, size: 3 });
         }),
@@ -529,15 +586,17 @@ export class Fight {
     }
     const real = (side: Side) => left.filter((f) => f.side === side && !f.ghost).sort(order),
       dur = (o.spotlight ? 0.44 : 0.32) / o.speed;
-    const go = (list: Fighter[], step: number): Arrival[] =>
+    // every die flies in a layer of its own; the one that goes home alone leaves first, behind all others
+    const near = Math.max(...left.map((f) => f.die.near));
+    const go = (list: Fighter[], step: number, before = 0): Arrival[] =>
       list.map((f, i) => ({
         from: { p: f.die.p.clone(), q: f.die.q.clone() },
         delay: (i * step) / o.speed,
         dur,
         g: 26 * o.speed * o.speed,
         turns: 1,
-        near: f.die.near,
-        size: f.die.s.x,
+        near: near + before * 2 * this.large,
+        size: f.die.s.x / d.dice.loom(f.die.p.y),
       }));
     const men = real('attacker'),
       guard = real('defender');
@@ -545,7 +604,7 @@ export class Fight {
     if (data.attackerWon) {
       const [home, ...rest] = men;
       if (home) d.dice.towers[a].receive(this.player.attacker, go([home], 0));
-      d.dice.towers[b].receive(this.player.attacker, go(rest, 0.026));
+      d.dice.towers[b].receive(this.player.attacker, go(rest, 0.034, 1));
       d.audio?.play('dice.throw', { pan: panOf(stage, this.front), pitch: 1.1 });
       this.later(dur * o.speed, () => {
         const s = d.dice.towers[b].base;
@@ -557,7 +616,7 @@ export class Fight {
       });
     } else {
       d.dice.towers[a].receive(this.player.attacker, go(men.slice(0, 1), 0));
-      d.dice.towers[b].receive(this.player.defender, go(guard, 0.022));
+      d.dice.towers[b].receive(this.player.defender, go(guard, 0.034, 1));
     }
   }
 
@@ -673,23 +732,21 @@ export class Fight {
     sample(f.track, t - p.leap, f.paint, f.pose);
     die.p.copy(f.pose.p);
     die.q.copy(f.pose.q);
-    const air = clamp((t - p.leap) / 0.25);
     const crouch = t < p.leap ? Math.sin((t / p.leap) * Math.PI) * 0.16 : 0;
-    die.s.setScalar(f.ghost ? Math.min(1, t * 7) : this.d.dice.size + (this.large - this.d.dice.size) * air);
+    // all dice of the throw come forward together, so each stays as far from the others as it is
+    die.near = (this.o.spotlight ? this.near.pit : 2.2) * smooth(clamp((t - p.leap) / 0.12));
+    die.s.setScalar(f.size(t - p.leap, die.p.y));
     die.s.y *= 1 - crouch;
     const push = this.surge(s);
     if (!this.o.spotlight) {
-      die.near = air * 2.2;
+      // the attackers strike over the defenders, not through them
+      if (s > 0 && t > p.settled) die.near += 2 * this.large;
       die.p.x += this.pit.nx * push * s * 0.6;
       die.p.z += this.pit.nz * push * s * 0.6;
       die.p.y += Math.max(0, push) * 0.3;
       return;
     }
-    const depth =
-        (die.p.x - this.pit.x) * this.eye.x + (die.p.y - this.pit.y) * this.eye.y + (die.p.z - this.pit.z) * this.eye.z,
-      raised = clamp((t - p.leap) / 0.12);
-    die.near = 2.2 * air + (NEAR - depth - 2.2) * raised;
-    const k = clamp((t - f.counted + 0.13) / 0.26);
+    const k = clamp((t - f.counted) / RISE + 0.5);
     if (k <= 0) return;
     const e = back(k),
       calm = this.d.ctx.stage.options.calm;
@@ -707,10 +764,14 @@ export class Fight {
     die.p.lerp(this.to, e);
     die.p.y += 0.45 * 4 * k * (1 - k);
     die.q.slerp(this.aim, smooth(k));
-    die.s.setScalar((1 + 0.14 * k + die.flash * 0.16) * this.large);
+    die.s.setScalar((1 + 0.14 * k + die.flash * 0.16) * this.large * this.d.dice.loom(die.p.y));
     die.near =
-      NEAR +
-      0.3 -
+      this.near.rank +
+      this.near.arc * (1 - k) +
+      // it joins the others when it lies like them; and the winners strike over those they beat
+      1.4 *
+        this.large *
+        (Math.min(1, (1 - k) * 60) + (t > p.verdict - 0.1 && this.data.attackerWon === s > 0 ? 1 : 0)) -
       (die.p.x - this.pit.x) * this.eye.x -
       (die.p.y - this.pit.y) * this.eye.y -
       (die.p.z - this.pit.z) * this.eye.z;

@@ -157,6 +157,13 @@ export class Tokens {
       crown = n > 7 ? 7 : 1;
     return THICK + LIFT * lift + ((size / 2 + (n - 1) * step - sunk(n, step) + crown) * zoom * rig.now.height) / height;
   }
+  /** How far north of its seat the lowest of `count` dice lies, and every further one from the one below it, in units. */
+  stack(count: number, lift: number): { first: number; step: number } {
+    const { rig, height } = this.stage,
+      { step, zoom } = this.cut,
+      px = (zoom * rig.now.height) / height;
+    return { first: THICK + LIFT * lift - sunk(Math.max(1, count), step) * px, step: step * px };
+  }
   /** How wide a token is, in units. */
   get width(): number {
     return (this.cut.size * this.cut.zoom * this.stage.rig.now.height) / this.stage.height;
