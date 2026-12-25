@@ -1,0 +1,201 @@
+/* the players: one plate each, whoever has the turn steps forward */
+.hud-roster {
+  list-style: none;
+  display: grid;
+  gap: calc(var(--px) * 2);
+  width: calc(var(--px) * 156);
+}
+.hud-row {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: calc(var(--px) * 30) minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: calc(var(--px) * 33);
+  padding: calc(var(--px) * 1) calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 3);
+  transition: translate 180ms steps(4);
+}
+.hud-row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(var(--tone), var(--tone)) calc(var(--px) * 1) 0 / calc(var(--px) * 2) 100% no-repeat,
+    var(--tile-night) 0 0 / calc(var(--px) * 16) var(--night);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 calc(var(--px) * 2) 0 0 #324060;
+  clip-path: polygon(
+    var(--px) 0,
+    calc(100% - var(--px)) 0,
+    calc(100% - var(--px)) var(--px),
+    100% var(--px),
+    100% calc(100% - var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%,
+    var(--px) 100%,
+    var(--px) calc(100% - var(--px)),
+    0 calc(100% - var(--px)),
+    0 var(--px),
+    var(--px) var(--px)
+  );
+}
+.hud-row.current {
+  translate: calc(var(--px) * 7) 0;
+}
+.hud-row.current::before {
+  background: linear-gradient(var(--tone-deep) 50%, var(--tone-dark) 50%);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 0 0 calc(var(--px) * 2) var(--gold);
+}
+.hud-row.fallen::before {
+  background: #0c0c18;
+  box-shadow: inset 0 0 0 var(--px) var(--ink);
+}
+.hud-row > .dw-crest {
+  margin-left: calc(var(--px) * 1);
+  vertical-align: 0;
+}
+.hud-row.fallen > .dw-crest {
+  filter: grayscale(1) brightness(0.5);
+}
+.hud-who {
+  position: relative;
+  min-width: 0;
+  padding-left: calc(var(--px) * 3);
+}
+/* what does not fit beside the name falls into a second line that nobody sees */
+.hud-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(var(--px) * 4);
+  height: calc(var(--px) * 15);
+  overflow: hidden;
+  white-space: nowrap;
+  line-height: calc(var(--px) * 15);
+}
+.hud-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 500 calc(var(--px) * 13.75) / calc(var(--px) * 15) var(--font-label);
+  color: var(--tone-light);
+}
+.hud-kind {
+  color: var(--muted);
+}
+.hud-row.you .hud-kind {
+  color: var(--gold);
+}
+.hud-row.fallen :is(.hud-name, .hud-stat, .hud-kind) {
+  color: #6d6a80;
+}
+.hud-clock {
+  position: absolute;
+  right: calc(var(--px) * 2);
+  bottom: 0;
+  color: var(--gold);
+}
+.hud-clock:empty {
+  display: none;
+}
+.hud-clock.late {
+  color: var(--bad);
+  animation: hud-blink 1s steps(1) infinite;
+}
+@keyframes hud-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+.hud-stats {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  height: calc(var(--px) * 13);
+}
+.hud-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+  color: #dbd5b8;
+}
+.hud-stat b {
+  font: 400 calc(var(--px) * 13.5) / 1 var(--font-text);
+  color: var(--text);
+}
+.hud-stat b.reserve {
+  color: var(--gold);
+}
+.hud-stat.off {
+  color: var(--bad);
+}
+.hud-side {
+  display: flex;
+}
+/* pacts hang from the edge of the plate */
+.hud-pacts {
+  position: absolute;
+  left: 100%;
+  top: calc(var(--px) * 5);
+  display: flex;
+  gap: var(--px);
+}
+.hud-pact {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+  height: calc(var(--px) * 20);
+  padding: 0 calc(var(--px) * 3);
+  line-height: 1;
+  color: #cebf9b;
+  background: var(--night);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 calc(var(--px) * 2) 0 0 #324060;
+  animation: hud-pact 200ms steps(5);
+}
+.hud-pact b {
+  font-weight: 400;
+}
+.hud-pact > .dw-crest {
+  vertical-align: 0;
+}
+.hud-pact.mine {
+  color: var(--gold);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 0 0 calc(var(--px) * 2) var(--gold-deep);
+}
+@keyframes hud-pact {
+  from {
+    translate: -100% 0;
+    clip-path: inset(0 0 0 100%);
+  }
+}
+.hud-propose.dw-btn {
+  width: calc(var(--px) * 24);
+  min-height: calc(var(--px) * 24);
+  padding: 0 0 calc(var(--px) * 3);
+}
+/* the part of the land that is theirs */
+.hud-share {
+  position: absolute;
+  left: calc(var(--px) * 4);
+  right: calc(var(--px) * 3);
+  bottom: calc(var(--px) * 2);
+  height: calc(var(--px) * 2);
+  background: var(--ink);
+}
+.hud-share::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--tone-light) 50%, var(--tone) 50%);
+  transform-origin: left;
+  scale: var(--share, 0) 1;
+  transition: scale 600ms steps(12);
+}

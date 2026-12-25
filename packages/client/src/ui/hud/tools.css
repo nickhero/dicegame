@@ -1,0 +1,33 @@
+.hud-tools {
+  position: absolute;
+  top: calc(var(--px) * 4);
+  right: calc(var(--px) * 5);
+  display: flex;
+  gap: calc(var(--px) * 2);
+  align-items: center;
+}
+.hud-tools .dw-btn.bare {
+  width: calc(var(--px) * 24);
+  padding-inline: 0;
+}
+.hud-wire {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  margin-right: calc(var(--px) * 3);
+  text-shadow: 0 var(--px) 0 var(--ink);
+  white-space: nowrap;
+}
+.hud-wire[hidden],
+.hud-wire.connected > span:not(.dw-icon) {
+  display: none;
+}
+.hud-wire.connected {
+  color: var(--good);
+}
+.hud-wire.connecting {
+  color: var(--gold);
+}
+.hud-wire.disconnected {
+  color: var(--bad);
+}

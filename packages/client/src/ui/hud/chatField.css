@@ -1,0 +1,21 @@
+.hud-chat {
+  flex: none;
+}
+.hud-chat[hidden] {
+  display: none;
+}
+.hud-chat input {
+  width: 100%;
+  height: calc(var(--px) * 24);
+  padding: 0 calc(var(--px) * 6);
+  font: 400 calc(var(--px) * 13.5) / 1 var(--font-text);
+  color: var(--text);
+  background: none;
+  border: calc(var(--px) * 3) solid transparent;
+  border-image: var(--frame-well-focus) 4 fill / calc(var(--px) * 4) / 0 stretch;
+  border-radius: 0;
+  outline: none;
+}
+.hud-chat input::placeholder {
+  color: #8782a0;
+}

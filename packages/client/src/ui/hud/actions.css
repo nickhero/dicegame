@@ -1,0 +1,86 @@
+.hud-actions {
+  position: absolute;
+  right: calc(var(--px) * 6);
+  bottom: calc(var(--px) * 6);
+  display: grid;
+  justify-items: end;
+  gap: calc(var(--px) * 3);
+}
+.hud-actions[hidden] {
+  display: none;
+}
+.hud-actions > div {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--px) * 5);
+}
+.hud-actions [hidden] {
+  display: none;
+}
+.hud-actions-warn {
+  padding: calc(var(--px) * 1) calc(var(--px) * 5) calc(var(--px) * 2);
+  line-height: 1;
+  color: #ffb08a;
+  background: rgb(7 7 15 / 0.8);
+}
+.hud-actions-warn:empty {
+  display: none;
+}
+.hud-end.dw-btn {
+  min-height: calc(var(--px) * 38);
+  padding-inline: calc(var(--px) * 14);
+}
+.hud-end.call:not(:disabled)::before {
+  animation: hud-call 900ms steps(4) infinite alternate;
+}
+@keyframes hud-call {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(1.35);
+  }
+}
+.hud-status {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--px) * 5);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 8);
+  max-width: calc(100% - 2 * (var(--actions, 0px) + var(--px) * 14));
+  min-height: calc(var(--px) * 20);
+  padding: calc(var(--px) * 1) calc(var(--px) * 10) calc(var(--px) * 2);
+  width: max-content;
+  text-wrap: balance;
+  text-align: center;
+  line-height: 1;
+  color: var(--text);
+  background: linear-gradient(90deg, transparent, rgb(7 7 15 / 0.8) 8% 92%, transparent);
+}
+.hud-status-key {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  color: var(--muted);
+}
+.hud-status-key:empty {
+  display: none;
+}
+.hud-status-key .dw-key {
+  min-height: calc(var(--px) * 15);
+  padding-bottom: calc(var(--px) * 2);
+}
+.hud-status.new > span:first-child {
+  animation: hud-status 160ms steps(4);
+}
+@keyframes hud-status {
+  from {
+    translate: 0 calc(var(--px) * 5);
+    opacity: 0;
+  }
+}
+#ui .hud-status * {
+  pointer-events: none;
+}

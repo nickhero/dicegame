@@ -1,0 +1,48 @@
+.hud-log {
+  display: flex;
+  min-height: 0;
+}
+.hud-log-list {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  list-style: none;
+  outline: none;
+  overscroll-behavior: contain;
+}
+.hud-log-list li {
+  position: relative;
+  padding: calc(var(--px) * 1) calc(var(--px) * 3) calc(var(--px) * 2) calc(var(--px) * 7);
+  line-height: 1;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  animation: hud-log-in 200ms steps(5) backwards;
+}
+.hud-log-list li::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--px) * 1);
+  top: calc(var(--px) * 3);
+  bottom: calc(var(--px) * 3);
+  width: calc(var(--px) * 3);
+  background: var(--mark);
+  box-shadow: 0 0 0 var(--px) var(--ink);
+}
+.hud-log-list li.hud-log-turn {
+  margin-top: calc(var(--px) * 5);
+  padding-left: calc(var(--px) * 1);
+  font: 500 calc(var(--px) * 13.75) / 1 var(--font-label);
+  color: var(--gold);
+}
+.hud-log-list li.hud-log-turn::before {
+  display: none;
+}
+.hud-log-list .dw-icon {
+  vertical-align: calc(var(--px) * -2);
+}
+@keyframes hud-log-in {
+  from {
+    opacity: 0;
+    translate: calc(var(--px) * -6) 0;
+  }
+}

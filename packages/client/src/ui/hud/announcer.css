@@ -1,0 +1,75 @@
+.hud-announcer {
+  position: absolute;
+  inset: 24% 0 auto;
+  display: grid;
+  justify-items: center;
+}
+#ui .hud-announcer * {
+  pointer-events: none;
+}
+.hud-band {
+  --cloth: 1.5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: calc(var(--px) * 12);
+  min-width: calc(var(--px) * 330);
+  max-width: 94%;
+  padding: calc(var(--px) * 6) calc(var(--px) * 6) 0;
+  animation: hud-sweep 1500ms both;
+}
+.hud-band > div {
+  text-align: center;
+  min-width: 0;
+}
+.hud-band strong {
+  display: block;
+  font: 400 calc(var(--px) * 43) / 0.8 var(--font-title);
+  color: #ffe07a;
+  text-shadow: 0 calc(var(--px) * 2) 0 var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: calc(var(--px) * 2) calc(var(--px) * 4) 0;
+}
+.hud-band span {
+  color: var(--text);
+  text-shadow: 0 var(--px) 0 var(--ink);
+}
+.hud-band.small {
+  --cloth: 1;
+  min-width: calc(var(--px) * 220);
+  gap: calc(var(--px) * 8);
+  animation: hud-sweep 1900ms both;
+}
+.hud-band.small strong {
+  font: 500 calc(var(--px) * 16.5) / 1.2 var(--font-label);
+  padding: calc(var(--px) * 6) 0 0;
+}
+.hud-band.small {
+  padding-top: calc(var(--px) * 5);
+}
+/* unrolls from the middle, hangs, and is rolled up again */
+@keyframes hud-sweep {
+  0% {
+    clip-path: inset(0 50%);
+    translate: 0 calc(var(--px) * 10);
+    animation-timing-function: steps(8);
+  }
+  14% {
+    clip-path: inset(0 0);
+    translate: 0 0;
+  }
+  84% {
+    clip-path: inset(0 0);
+    translate: 0 0;
+    animation-timing-function: steps(6);
+  }
+  100% {
+    clip-path: inset(0 50%);
+    translate: 0 calc(var(--px) * -8);
+  }
+}
+.calm #ui .hud-band {
+  animation: none !important;
+}

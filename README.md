@@ -2,10 +2,10 @@
 
 A browser-based territory strategy game inspired by [DiceWars](http://www.gamedesign.jp/flash/dice/dice.html) and [KDice](https://kdice.com). Conquer the map by rolling dice against your opponents!
 
-Built as a monorepo with a **server-authoritative multiplayer backend** — Phaser 3 + TypeScript + Hono + Socket.IO. All graphics are procedural pixel art, no external assets needed.
+Built as a monorepo with a **server-authoritative multiplayer backend** — three.js + TypeScript + Hono + Socket.IO. The board is a living 3D pixel-art diorama; every picture and every sound is made by code, no asset files needed.
 
 ![Game Type](https://img.shields.io/badge/genre-strategy-blue)
-![Tech](https://img.shields.io/badge/stack-Phaser_3_+_TypeScript-green)
+![Tech](https://img.shields.io/badge/stack-three.js_+_TypeScript-green)
 ![Version](https://img.shields.io/badge/version-2.6.2-orange)
 
 ## ✨ Features
@@ -13,12 +13,12 @@ Built as a monorepo with a **server-authoritative multiplayer backend** — Phas
 ### Core Gameplay
 - **2–6 player** territory strategy — local or online multiplayer
 - **Server-authoritative** — Hono backend validates all moves, clients send intents via Socket.IO
-- **Decoupled Architecture** — `LocalGameController` and `OnlineGameController` manage game loops and networking independently from Phaser rendering
+- **Decoupled Architecture** — `LocalGameController` and `OnlineGameController` manage game loops and networking independently from everything that is seen and heard
 - **6 AI personalities** — Cautious, Balanced, Aggressive, Reckless, Expansionist, Turtle
 - **Seeded RNG** for deterministic, reproducible games
 
 ### Configuration
-- Player count, map size (S/M/L/XL), map shapes (rectangle, diamond, ring, continent, islands)
+- Player count, map size (S/M/L/XL/XXL), map shapes (rectangle, diamond, ring, continent, islands)
 - Square or hex grid types
 - Fog of war, power-ups, alliances — all toggleable
 
@@ -39,7 +39,9 @@ Built as a monorepo with a **server-authoritative multiplayer backend** — Phas
 - **12 achievements** tracked across games
 - **Match history** with full game replay and playback controls
 - **Spectator mode** — All-AI local games and online room spectating with pause/resume
-- **Procedural audio** — Web Audio sound effects
+- **A living world** — biomes, settlements and banners in the colours of their rulers, tumbling 3D dice, a day that passes with the match, storms, ships and whales
+- **Procedural audio** — a composed score that follows mood and tension, ambience and effects, all synthesised with Web Audio
+- **Accessible** — every player has a sign besides a colour, reduced motion, keyboard play, separate volumes
 - **Post-game stats** with territory-over-time chart
 
 ## 🎮 How to Play
@@ -60,12 +62,16 @@ Built as a monorepo with a **server-authoritative multiplayer backend** — Phas
 
 | Key | Action |
 |-----|--------|
-| `E` / `Space` | End turn |
+| Arrow keys, `Enter` | Move over the map, choose a land or a target |
+| `E` / `Space` | End turn (`Space` also skips a fight) |
 | `Z` | Undo last attack |
-| `Escape` | Deselect territory |
+| `Escape` | Skip the fight, deselect, leave |
 | `R` | Restart game |
 | `M` | Mute/unmute |
 | `1` / `2` / `3` | Game speed |
+| `S` | Surrender |
+| `L` | Open the chronicle |
+| `T` | Chat (online) |
 | `H` / `?` | Show help |
 
 ### Strategy Tips
@@ -97,8 +103,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser. For online 
 ```bash
 npm run test         # Run shared package tests (486+ tests)
 npm run test:server  # Run server tests including E2E (319+ tests)
-npm run test:client  # Run client controller & network tests (33+ tests)
-npm run test:all     # Run all tests (838+ tests)
+npm run test:client  # Run client tests (730+ tests)
+npm run test:all     # Run all tests (1,540+ tests)
 npm run build        # Build shared + client for production
 npm run typecheck    # Type-check all packages (tsc --build)
 ```
@@ -121,25 +127,26 @@ packages/
 │       ├── middleware/    Auth, rate limiting, error handling, security headers
 │       └── db/            SQLite + Drizzle ORM schema & migrations
 │
-└── client/            ← @dicewars/client — Phaser 3 frontend (thin renderer)
+└── client/            ← @dicewars/client — three.js world + DOM interface (see packages/client/DESIGN.md)
     └── src/
+        ├── app/           Start, routes, settings, session, set-up of local matches
         ├── controllers/   GameController interface, LocalGameController, OnlineGameController
-        ├── scenes/        10 scenes: Boot, Menu, Login, Lobby, Setup, WaitingRoom,
-        │                  Game, GameOver, Replay, History
-        ├── rendering/     MapRenderer, DiceRenderer, UIRenderer, BattleAnimator, etc.
-        └── network/       SocketClient, LobbyClient, AuthClient
+        ├── network/       SocketClient, LobbyClient, AuthClient
+        ├── ui/            Interface kit, 9 screens, HUD of the match
+        ├── world/         Everything on the canvas: land, dice, battles, sea, weather, camera
+        └── audio/         Music, ambience and effects
 ```
 
 ### Architecture Philosophy
 
 Game logic is **completely separated** from rendering and server code. Everything in `packages/shared/` is pure TypeScript with zero framework dependencies. This means:
 
-- **Fully testable** — 838+ tests run without a browser or DOM
+- **Fully testable** — 1,540+ tests run without a browser
 - **Easy to refactor** — Change game rules without touching rendering or server
 - **Server-authoritative** — Server validates all moves using shared game logic
-- **AI-friendly** — Copilot/AI tools can reason about game logic without Phaser knowledge
+- **AI-friendly** — Copilot/AI tools can reason about game logic without knowing the renderer
 
-Rendering is **stateless** — it reads from `GameState` and draws. No game decisions happen in rendering code.
+World and interface only **show** `GameState`. No game decisions happen there.
 
 ## 📖 Game Logic Reference
 
@@ -147,13 +154,13 @@ See [GAME_LOGIC.md](./GAME_LOGIC.md) for detailed documentation of all game mech
 
 ## 🧪 Testing
 
-838+ tests across shared, server, and client packages using Vitest:
+1,540+ tests across shared, server, and client packages using Vitest:
 
 ```bash
 npm run test         # Shared game logic (486+ tests)
 npm run test:server  # Server unit + E2E (319+ tests)
-npm run test:client  # Client controllers & networking (33+ tests)
-npm run test:all     # Everything (838+ tests)
+npm run test:client  # Client: controllers, networking, interface, world, audio (730+ tests)
+npm run test:all     # Everything (1,540+ tests)
 ```
 
 Tests use **seeded RNG** for deterministic, reproducible results. E2E tests exercise full WebSocket flows (game lifecycle, multi-client, reconnection, stress, fuzz).

@@ -1,0 +1,94 @@
+.hud-turn {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+  padding-left: calc(var(--px) * 14);
+}
+.hud-turn-cloth {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(var(--px) * 6);
+  min-width: 0;
+  max-width: calc(var(--px) * 300);
+  padding: calc(var(--px) * 5) calc(var(--px) * 2) 0 calc(var(--px) * 12);
+}
+.hud-turn-cloth.drop {
+  animation: hud-unroll 260ms steps(8);
+}
+@keyframes hud-unroll {
+  from {
+    clip-path: inset(0 0 90% 0);
+    translate: 0 calc(var(--px) * -6);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.hud-turn-words {
+  min-width: 0;
+  text-align: center;
+}
+.hud-turn-name {
+  height: calc(var(--px) * 19);
+  font: 500 calc(var(--px) * 16.5) / calc(var(--px) * 18) var(--font-label);
+  color: var(--tone-light);
+  text-shadow: 0 var(--px) 0 var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-turn-cloth.mine .hud-turn-name {
+  font: 400 calc(var(--px) * 21.5) / 0.88 var(--font-title);
+  color: #ffe07a;
+}
+.hud-turn-sub {
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text);
+  text-shadow: 0 var(--px) 0 var(--ink);
+}
+.hud-turn-crest {
+  flex: none;
+  margin-top: calc(var(--px) * -1);
+}
+.hud-turn-sky {
+  position: absolute;
+  left: 0;
+  top: calc(var(--px) * 3);
+}
+.hud-sky {
+  display: block;
+  width: calc(var(--px) * 30);
+  height: calc(var(--px) * 30);
+  background: 0 0 / 100% 100% no-repeat;
+  animation: hud-sky 400ms steps(6);
+}
+@keyframes hud-sky {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.hud-turn-clock {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  height: calc(var(--px) * 26);
+  color: var(--gold);
+}
+.hud-turn-clock[hidden] {
+  display: none;
+}
+.hud-turn-clock b {
+  min-width: calc(var(--px) * 24);
+  font: 400 calc(var(--px) * 27) / 1 var(--font-text);
+  text-shadow: 0 var(--px) 0 var(--ink);
+}
+.hud-turn-clock.late {
+  color: #ffe3c0;
+  animation: hud-blink 1s steps(1) infinite;
+}

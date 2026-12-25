@@ -7,6 +7,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
+    // the picture library changes far less often than the game: browsers keep it over a new version
+    rollupOptions: { output: { manualChunks: { three: ['three'] } } },
+    chunkSizeWarningLimit: 800,
   },
   resolve: {
     alias: {

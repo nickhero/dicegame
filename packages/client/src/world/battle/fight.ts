@@ -1,0 +1,670 @@
+import * as THREE from 'three';
+import type { BattleAnimationData } from '../../controllers/GameController';
+import type { Audio, BattleBeat, BattleOptions, BoardContext } from '../contract';
+import type { Director } from '../atmosphere/director';
+import { playerRgb, playerRow, rampRgb } from '../core/ramps';
+import type { DiceTowers } from '../dice/dice';
+import { lying, showing } from '../dice/faces';
+import { newDie, type Die } from '../dice/mesh';
+import { restPose, splitOf, type Pose } from '../dice/slots';
+import { bright, dust, panOf, sparks } from '../dice/sparks';
+import type { Arrival } from '../dice/tower';
+import type { Magic, Spell } from './magic';
+import { ranks, type Cell, type Ranks } from './ranks';
+import { beats, bonusOf, timing, type Timing } from './script';
+import { painted, sample, tumble, type Track, type Throw } from './tumble';
+
+export interface FightDeps {
+  ctx: BoardContext;
+  dice: DiceTowers;
+  director: Director;
+  audio: Audio | null;
+  magic: Magic;
+  beat: (b: BattleBeat) => void;
+}
+
+type Side = 'attacker' | 'defender';
+interface Fighter {
+  die: Die;
+  side: Side;
+  track: Track;
+  paint: THREE.Quaternion;
+  cell: Cell;
+  value: number;
+  counted: number;
+  ghost: boolean;
+  broken: boolean;
+  pose: Pose;
+}
+
+const clamp = (k: number) => Math.max(0, Math.min(1, k));
+const smooth = (k: number) => k * k * (3 - 2 * k);
+const back = (k: number) => 1 + 2.3 * (k - 1) ** 3 + 1.3 * (k - 1) ** 2;
+const newPose = (): Pose => ({ p: new THREE.Vector3(), q: new THREE.Quaternion() });
+const IVORY = rampRgb('bone', 7),
+  EMBER = rampRgb('ember', 5);
+/** Rank dice stand this far in front of everything else, the dark behind them a little less. */
+const NEAR = 9,
+  VEIL = 8;
+
+/** One fight from the leap out of the towers to the last die in its place. Everything follows from its clock `t`. */
+export class Fight {
+  readonly plan: Timing;
+  done = false;
+  private t = 0;
+  private readonly fighters: Fighter[] = [];
+  private readonly events: { at: number; run: () => void }[] = [];
+  private readonly layout: Ranks;
+  private readonly front: { x: number; y: number; z: number; nx: number; nz: number };
+  private readonly player: Record<Side, number>;
+  private readonly rgb: Record<Side, [number, number, number]>;
+  private readonly right = new THREE.Vector3();
+  private readonly up = new THREE.Vector3();
+  private readonly eye = new THREE.Vector3();
+  private readonly away = new THREE.Vector3();
+  private readonly aim = new THREE.Quaternion();
+  private readonly tilt = new THREE.Quaternion();
+  private readonly to = new THREE.Vector3();
+  private orb: Spell | null = null;
+  private veil: Spell | null = null;
+  private slowed = false;
+  private zoomed = false;
+  private glare = 0;
+  /** Dice of the attacker that are really there, without borrowed ones. */
+  private army = 1;
+
+  constructor(
+    private readonly d: FightDeps,
+    private readonly data: BattleAnimationData,
+    private readonly o: BattleOptions,
+    colorIndex: (color: number) => number,
+  ) {
+    const { layout, heightAt } = d.ctx,
+      { attackerId: a, defenderId: b } = data,
+      f = layout.front(a, b);
+    this.front = { ...f, y: Math.max(0.15, heightAt(f.x, f.z)) };
+    const who = (color: number, given: number | undefined, id: number) => {
+      const i = colorIndex(color);
+      return i >= 0 ? i : (given ?? Math.max(0, d.dice.towers[id].owner));
+    };
+    this.player = {
+      attacker: who(o.attackerColor, data.attackerPlayerIndex, a),
+      defender: who(o.defenderColor, data.defenderPlayerIndex, b),
+    };
+    this.rgb = { attacker: playerRgb(this.player.attacker, 4), defender: playerRgb(this.player.defender, 4) };
+    const bonus = bonusOf(data.attackerTotal, data.attackerDice) + bonusOf(data.defenderTotal, data.defenderDice) > 0;
+    this.plan = timing(data.attackerDice.length, data.defenderDice.length, o.spotlight, bonus);
+    this.view();
+    this.layout = ranks(
+      data.attackerDice.length,
+      data.defenderDice.length,
+      f.nx * this.right.x + f.nz * this.right.z,
+      (f.nx * this.away.x + f.nz * this.away.z) * Math.sin(d.ctx.stage.rig.goal.pitch),
+    );
+    const charged = d.dice.relics.has(a, 'charge'),
+      throws = [...this.muster('attacker', a, charged), ...this.muster('defender', b, false)];
+    this.throwDice(throws);
+    this.compose();
+    if (o.spotlight) {
+      d.director.battle(a, b);
+      this.zoomed = d.dice.hush = true;
+    }
+  }
+
+  /** The axes of the picture, from where the camera is going to look. */
+  private view(): void {
+    const n = this.d.ctx.stage.rig.now,
+      s = Math.sin(n.yaw),
+      c = Math.cos(n.yaw),
+      sp = Math.sin(n.pitch),
+      cp = Math.cos(n.pitch);
+    this.right.set(c, 0, -s);
+    this.away.set(-s, 0, -c);
+    this.eye.set(s * cp, sp, c * cp);
+    this.up.crossVectors(this.eye, this.right);
+  }
+
+  /** Takes the dice of a side out of its tower. More dice than stand there are borrowed ones: they come out of the relic. */
+  private muster(side: Side, id: number, charged: boolean): { from: Pose; ghost: boolean; side: Side }[] {
+    const { dice } = this.d,
+      t = dice.towers[id],
+      n = this.data[side === 'attacker' ? 'attackerDice' : 'defenderDice'].length,
+      standing = dice.lend(id),
+      extra = charged ? Math.min(2, n) : Math.max(0, n - 8);
+    const own = n - extra;
+    if (side === 'attacker') this.army = own;
+    if (charged) dice.relics.consume(id);
+    return Array.from({ length: n }, (_, i) => {
+      if (i >= own)
+        return {
+          from: {
+            p: dice.relics.spot(id).add(new THREE.Vector3(i % 2 ? 0.25 : -0.25, 0.3, 0)),
+            q: lying(1 + (i % 6), i),
+          },
+          ghost: true,
+          side,
+        };
+      const p = standing[i] ?? restPose(id, i, splitOf(own));
+      if (!standing[i]) p.p.multiplyScalar(t.size).add(t.base);
+      return { from: p, ghost: false, side };
+    });
+  }
+
+  private throwDice(all: { from: Pose; ghost: boolean; side: Side }[]): void {
+    const { plan, front: f, data, d } = this,
+      count = { attacker: 0, defender: 0 },
+      throws: Throw[] = [],
+      flight = this.o.spotlight ? 0.42 : 0.26;
+    // the upper dice go first
+    for (const x of all) {
+      const i = count[x.side]++,
+        n = data[x.side === 'attacker' ? 'attackerDice' : 'defenderDice'].length,
+        s = x.side === 'attacker' ? -1 : 1,
+        lane = (i % 5) - Math.min(4, n - 1) / 2,
+        deep = 0.75 + Math.floor(i / 5) * 0.75 + Math.sin(i * 9.1) * 0.15;
+      throws.push({
+        from: x.from,
+        delay: (n - 1 - i) * (this.o.spotlight ? 0.022 : 0.01) + (x.side === 'defender' && this.o.spotlight ? 0.06 : 0),
+        flight: flight + (i % 3) * 0.02,
+        x: f.x + f.nx * s * deep - f.nz * lane * 0.6,
+        z: f.z + f.nz * s * deep + f.nx * lane * 0.6,
+      });
+    }
+    const fall = tumble(
+      throws,
+      plan.settled - plan.leap,
+      { heightAt: d.ctx.heightAt, x: f.x, z: f.z, radius: 1.9 },
+      data.attackerId * 97 + data.defenderId * 31 + data.attackerTotal,
+    );
+    // every die takes the free place in its rank nearest to where it lies, and with it the value rolled for that place
+    for (const side of ['attacker', 'defender'] as const) {
+      const mine = all.map((x, i) => ({ ...x, track: fall.tracks[i] })).filter((x) => x.side === side),
+        cells = this.layout[side],
+        values = side === 'attacker' ? data.attackerDice : data.defenderDice;
+      cells.forEach((cell, i) => {
+        const at = this.place(cell, 0, new THREE.Vector3());
+        let best = 0,
+          least = 1e9;
+        mine.forEach((m, k) => {
+          const o = (m.track.frames - 1) * 7,
+            l = Math.hypot(m.track.data[o] - at.x, m.track.data[o + 2] - at.z);
+          if (l < least) {
+            least = l;
+            best = k;
+          }
+        });
+        const [m] = mine.splice(best, 1),
+          die = newDie(playerRow(this.player[side]), i % 4);
+        die.ghost = m.ghost ? 1 : 0;
+        d.dice.loose.add(die);
+        this.fighters.push({
+          die,
+          side,
+          track: m.track,
+          paint: painted(m.track, values[i]),
+          cell,
+          value: values[i],
+          counted: plan[side][i],
+          ghost: m.ghost,
+          broken: false,
+          pose: newPose(),
+        });
+      });
+    }
+    for (const h of fall.hits)
+      this.at(plan.leap + h.t, () => {
+        const p = new THREE.Vector3(h.x, h.y, h.z),
+          pan = panOf(d.ctx.stage, h);
+        d.audio?.play('dice.hit', { force: h.force, pan, pitch: h.clack ? 1.25 : 1 });
+        if (h.clack) sparks(d.ctx.stage, p, IVORY, Math.round(4 + h.force * 6), 3, { life: 0.25 });
+        else {
+          dust(d.ctx.stage, p, 0.35 + h.force * 0.8, 9);
+          if (h.force > 0.55 && this.o.spotlight) d.ctx.stage.rig.shake(h.force * 0.13);
+        }
+      });
+  }
+
+  private at(at: number, run: () => void): void {
+    this.events.push({ at, run });
+  }
+
+  /** Everything that happens at one moment. */
+  private compose(): void {
+    const { plan: p, data, d } = this,
+      { stage, field } = d.ctx,
+      { attackerId: a, defenderId: b } = data,
+      show = this.o.spotlight,
+      mid = new THREE.Vector3(this.front.x, this.front.y, this.front.z);
+    for (const { at, beat } of beats(data, p)) if (beat.type !== 'end') this.at(at, () => d.beat(beat));
+    this.at(0, () => {
+      d.audio?.play('battle.start', { pan: panOf(stage, mid), gain: show ? 1 : 0.5 });
+      if (show) d.audio?.play('dice.grab', { pan: panOf(stage, d.dice.towers[a].base) });
+      field.pulse(a, 0.7);
+      field.pulse(b, 0.5);
+      const ghosts = this.fighters.filter((f) => f.ghost);
+      if (!ghosts.length) return;
+      const s = d.dice.relics.spot(a);
+      d.audio?.play('power.charge', { pan: panOf(stage, s) });
+      d.magic.cast({ kind: 'bolt', x: s.x, y: s.y, z: s.z, size: 0.9, tall: 9, life: 0.4, a: [1.2, 0.95, 0.4] });
+      d.magic.cast({ kind: 'star', x: s.x, y: s.y, z: s.z, size: 1.8, life: 0.3, a: [1.2, 0.9, 0.3], b: EMBER });
+      if (!stage.options.calm) stage.rig.shake(0.3);
+    });
+    this.at(p.leap, () => {
+      d.audio?.play('dice.throw', { pan: panOf(stage, d.dice.towers[a].base) });
+      this.kick(a);
+    });
+    this.at(p.leap + 0.07, () => {
+      d.audio?.play('dice.throw', { pan: panOf(stage, d.dice.towers[b].base), pitch: 0.92 });
+      this.kick(b);
+    });
+    this.at(p.settled - 0.05, () => d.audio?.play('dice.settle', { pan: panOf(stage, mid) }));
+    this.fighters.forEach((f) =>
+      this.at(f.counted, () => {
+        const i =
+          data[f.side === 'attacker' ? 'attackerDice' : 'defenderDice'].length > 1
+            ? plan01(this.plan[f.side], f.counted)
+            : 0;
+        f.die.flash = stage.options.calm ? 0.35 : 1;
+        if (show) {
+          d.audio?.play('dice.count', {
+            pitch: (f.side === 'attacker' ? 1 : 0.94) * (1 + i * 0.55),
+            pan: panOf(stage, f.die.p),
+            gain: 0.8,
+          });
+          sparks(stage, this.close(f.die.p), bright(this.rgb[f.side], 1.5), 7, 3.4, { life: 0.35 });
+        }
+      }),
+    );
+    for (const side of ['attacker', 'defender'] as const)
+      if (
+        bonusOf(
+          side === 'attacker' ? data.attackerTotal : data.defenderTotal,
+          side === 'attacker' ? data.attackerDice : data.defenderDice,
+        )
+      )
+        this.at(p.bonus, () => this.shield(side, side === 'attacker' ? a : b));
+    if (show)
+      this.at(p.charge, () => {
+        const c = this.meet(new THREE.Vector3());
+        this.orb = d.magic.cast({
+          kind: 'orb',
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          size: 1,
+          power: 0,
+          a: this.rgb.attacker,
+          b: this.rgb.defender,
+          near: NEAR + 0.6,
+        });
+      });
+    this.at(p.verdict, () => this.verdict());
+    this.at(p.march, () => this.march());
+    if (show) this.at(p.march + 0.3, () => this.unzoom());
+    this.events.sort((x, y) => x.at - y.at);
+  }
+  /** The empty place a tower leaves behind. */
+  private kick(id: number): void {
+    const t = this.d.dice.towers[id];
+    dust(this.d.ctx.stage, t.base, 1.4, 12);
+  }
+
+  private shield(side: Side, id: number): void {
+    const { magic, audio, dice, ctx } = this.d,
+      to = this.layout[side === 'attacker' ? 'from' : 'to'],
+      c = this.place(to, 0.7, new THREE.Vector3()),
+      blue = [0.45, 0.85, 1.15] as const;
+    dice.relics.consume(id);
+    if (this.o.spotlight)
+      magic.cast({ kind: 'dome', x: c.x, y: c.y, z: c.z, size: 2.1, life: 1.1, a: blue, near: NEAR + 0.8 });
+    else {
+      const b = dice.towers[id].base;
+      magic.cast({ kind: 'dome', x: b.x, y: b.y + 0.7, z: b.z, size: 1.4, life: 0.5, a: blue });
+    }
+    audio?.play('power.shield', { pan: panOf(ctx.stage, c) });
+    for (const f of this.fighters) if (f.side === side) f.die.flash = 0.5;
+  }
+
+  /** Where a place of a rank is in the world: flat above the ground, spread as the camera sees it. */
+  private place(c: Cell, height: number, out: THREE.Vector3): THREE.Vector3 {
+    const f = this.front;
+    return out
+      .set(f.x, f.y + height, f.z)
+      .addScaledVector(this.right, c.u)
+      .addScaledVector(this.away, c.v / Math.max(0.35, this.eye.y));
+  }
+  private meet(out: THREE.Vector3): THREE.Vector3 {
+    return this.place({ u: 0, v: 0 }, 0.8, out);
+  }
+  /** The same spot on the screen, but in front of the veil: sparks belong to the ranks. */
+  private close(p: THREE.Vector3): THREE.Vector3 {
+    return p.clone().addScaledVector(this.eye, this.o.spotlight && this.t > this.plan.settled ? NEAR + 0.6 : 0.6);
+  }
+
+  private verdict(): void {
+    const { d, data, o } = this,
+      { stage, field } = d.ctx,
+      lost: Side = data.attackerWon ? 'defender' : 'attacker',
+      won: Side = data.attackerWon ? 'attacker' : 'defender',
+      show = o.spotlight,
+      calm = stage.options.calm;
+    const c = show ? this.meet(new THREE.Vector3()) : new THREE.Vector3(this.front.x, this.front.y + 0.4, this.front.z),
+      near = show ? NEAR + 1 : 2.5,
+      pan = panOf(stage, c),
+      win = this.rgb[won],
+      k = show ? 1 : 0.6;
+    if (this.orb) {
+      d.magic.end(this.orb);
+      this.orb = null;
+    }
+    d.audio?.play('battle.clash', { pan, force: show ? 1 : 0.5 });
+    if (o.own)
+      d.audio?.play(o.own === won ? 'battle.won' : 'battle.lost', { pan, delay: 0.1 / o.speed, gain: show ? 1 : 0.5 });
+    d.audio?.play('dice.shatter', { pan, delay: 0.03, gain: show ? 1 : 0.6 });
+    d.magic.cast({ kind: 'ring', x: this.front.x, y: this.front.y, z: this.front.z, size: 5.2 * k, life: 0.7, a: win });
+    d.magic.cast({
+      kind: 'scorch',
+      x: this.front.x,
+      y: this.front.y,
+      z: this.front.z,
+      size: 1.5 * k,
+      life: 7,
+      a: EMBER,
+    });
+    if (!calm) {
+      d.magic.cast({
+        kind: 'star',
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        size: 4.2 * k,
+        life: 0.34,
+        a: win,
+        b: bright(win, 0.6),
+        near,
+      });
+      stage.rig.shake(show ? 0.8 : 0.28);
+      this.glare = k;
+    }
+    sparks(stage, this.close(c), bright(win, 1.6), Math.round(60 * k), 8, { life: 0.7, size: 3, up: 1.5 });
+    sparks(stage, this.close(c), [1.6, 1.4, 1], Math.round(26 * k), 11, { life: 0.4, size: 2 });
+    field.pulse(data.defenderId, show ? 0.8 : 0.45);
+    const losers = this.fighters
+        .filter((f) => f.side === lost)
+        .sort((x, y) => x.die.p.distanceTo(c) - y.die.p.distanceTo(c)),
+      home = lost === 'attacker' ? losers.filter((f) => !f.ghost).pop() : undefined,
+      s = lost === 'defender' ? 1 : -1;
+    losers
+      .filter((f) => f !== home)
+      .forEach((f, i) =>
+        this.later(i * 0.014, () => {
+          f.broken = true;
+          d.dice.loose.delete(f.die);
+          const p = f.die.p.clone(),
+            { nx, nz } = this.front;
+          if (f.ghost) sparks(stage, this.close(p), bright(EMBER, 1.4), 26, 5, { size: 3 });
+          else
+            d.dice.shards.shatter(p, {
+              row: f.die.row,
+              pieces: show ? 12 : 7,
+              force: show ? 1.15 : 0.8,
+              vx: nx * s * 3.4,
+              vz: nz * s * 3.4,
+              vy: 1.4,
+              near: show ? NEAR : 1.5,
+            });
+          sparks(stage, this.close(p), bright(this.rgb[lost], 1.3), show ? 9 : 4, 5, { life: 0.5, size: 3 });
+        }),
+      );
+  }
+  private later(seconds: number, run: () => void): void {
+    const at = this.t + seconds;
+    let i = this.events.findIndex((e) => e.at > at);
+    if (i < 0) i = this.events.length;
+    this.events.splice(i, 0, { at, run });
+  }
+
+  /** The winners move into the land they have won or go home; what is left of beaten attackers limps back. */
+  private march(): void {
+    const { d, data, o } = this,
+      { attackerId: a, defenderId: b } = data,
+      { stage, field, layout } = d.ctx,
+      order = (x: Fighter, y: Fighter) => x.die.p.y - y.die.p.y,
+      left = this.fighters.filter((f) => !f.broken);
+    for (const f of left) {
+      d.dice.loose.delete(f.die);
+      if (f.ghost) sparks(stage, this.close(f.die.p), bright(EMBER, 1.5), 24, 4, { size: 3, up: 2 });
+    }
+    const real = (side: Side) => left.filter((f) => f.side === side && !f.ghost).sort(order),
+      dur = (o.spotlight ? 0.44 : 0.32) / o.speed;
+    const go = (list: Fighter[], step: number): Arrival[] =>
+      list.map((f, i) => ({
+        from: { p: f.die.p.clone(), q: f.die.q.clone() },
+        delay: (i * step) / o.speed,
+        dur,
+        g: 26 * o.speed * o.speed,
+        turns: 1,
+        near: f.die.near,
+        size: f.die.s.x,
+      }));
+    const men = real('attacker'),
+      guard = real('defender');
+    this.fighters.length = 0;
+    if (data.attackerWon) {
+      const [home, ...rest] = men;
+      if (home) d.dice.towers[a].receive(this.player.attacker, go([home], 0));
+      d.dice.towers[b].receive(this.player.attacker, go(rest, 0.026));
+      d.audio?.play('dice.throw', { pan: panOf(stage, this.front), pitch: 1.1 });
+      this.later(dur * o.speed, () => {
+        const s = d.dice.towers[b].base;
+        field.setOwner(b, this.player.attacker, layout.seats[b]);
+        if (o.own === 'attacker') d.audio?.play('land.captured', { pan: panOf(stage, s) });
+        else d.audio?.play('land.wave', { pan: panOf(stage, s), gain: 0.65 });
+        d.magic.cast({ kind: 'ring', x: s.x, y: s.y, z: s.z, size: 2.6, life: 0.55, a: this.rgb.attacker });
+        if (o.spotlight) stage.rig.shake(0.25);
+      });
+    } else {
+      d.dice.towers[a].receive(this.player.attacker, go(men.slice(0, 1), 0));
+      d.dice.towers[b].receive(this.player.defender, go(guard, 0.022));
+    }
+  }
+
+  update(dt: number): void {
+    if (this.done) return;
+    const { stage } = this.d.ctx,
+      p = this.plan,
+      was = this.t;
+    this.t += dt * this.o.speed;
+    this.view();
+    while (this.events.length && this.events[0].at <= this.t) {
+      const now = this.t;
+      this.t = Math.max(was, this.events[0].at);
+      this.events.shift()!.run();
+      this.t = now;
+    }
+    const slow = this.o.spotlight && !stage.options.calm && this.t >= p.verdict && this.t < p.verdict + 0.075;
+    if (slow !== this.slowed) {
+      this.slowed = slow;
+      stage.timeScale = slow ? 0.24 : 1;
+    }
+    for (const f of this.fighters) if (!f.broken) this.move(f, dt);
+    this.lightUp(dt);
+    if (this.t >= p.end) this.done = true;
+  }
+
+  private lightUp(dt: number): void {
+    const { plan: p, t, d } = this,
+      { stage } = d.ctx,
+      show = this.o.spotlight,
+      dark = show ? smooth(clamp((t - p.settled + 0.3) / 0.3)) * (1 - clamp((t - p.verdict - 0.12) / 0.3)) : 0;
+    const all = [...this.layout.attacker, ...this.layout.defender],
+      c = this.meet(this.to);
+    if (dark > 0) {
+      if (!this.veil) {
+        const l = this.layout;
+        this.veil = d.magic.cast({
+          kind: 'arena',
+          x: 0,
+          y: 0,
+          z: 0,
+          size: Math.max(...all.map((k) => Math.abs(k.v))) + 1.15,
+          wide: 1,
+          a: this.rgb.attacker,
+          b: this.rgb.defender,
+          near: VEIL,
+          seed: Math.atan2(l.to.v - l.from.v, l.to.u - l.from.u),
+        });
+        this.veil.wide = (Math.max(...all.map((k) => Math.abs(k.u))) + 1.25) / this.veil.size;
+      }
+      Object.assign(this.veil, { x: c.x, y: c.y, z: c.z, power: dark });
+    } else if (this.veil) {
+      d.magic.end(this.veil);
+      this.veil = null;
+    }
+    const k = clamp((t - p.charge) / (p.verdict - p.charge));
+    if (this.orb) {
+      const jump = 1 + Math.sin(t * 47) * 0.07;
+      Object.assign(this.orb, {
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        size: 1.15 * (0.25 + 0.75 * k) * jump,
+        power: Math.min(0.95, 0.4 + k),
+        angle: 0,
+      });
+      this.orb.angle = Math.atan2(this.layout.to.v, this.layout.to.u);
+      stage.lamps.push({ x: c.x, z: c.z, radius: 4, r: 1.1, g: 1, b: 0.9, power: k * 1.4 });
+      if (k < 0.85) this.stream(c, dt, k);
+    }
+    this.glare *= Math.exp(-dt * 9);
+    if (this.glare > 0.03)
+      stage.lamps.push({
+        x: this.front.x,
+        z: this.front.z,
+        radius: 7,
+        r: 1.3,
+        g: 1.15,
+        b: 0.9,
+        power: 1.7 * this.glare,
+      });
+  }
+  /** Sparks run from every die to the point where the two sides meet. */
+  private stream(c: THREE.Vector3, dt: number, k: number): void {
+    const target = this.close(c);
+    for (const f of this.fighters)
+      if (Math.random() < dt * (18 + 40 * k)) {
+        const p = this.close(f.die.p),
+          life = 0.16 + Math.random() * 0.12;
+        this.d.ctx.stage.particles.emit({
+          x: p.x,
+          y: p.y,
+          z: p.z,
+          vx: (target.x - p.x) / life,
+          vy: (target.y - p.y) / life,
+          vz: (target.z - p.z) / life,
+          life,
+          size: 3,
+          color: bright(this.rgb[f.side], 1.6),
+          fade: [1.7, 1.6, 1.4],
+        });
+      }
+  }
+
+  private move(f: Fighter, dt: number): void {
+    const { plan: p, t } = this,
+      die = f.die,
+      s = f.side === 'attacker' ? 1 : -1;
+    die.flash *= Math.exp(-dt * 14);
+    if (die.flash < 0.02) die.flash = 0;
+    if (t >= f.counted) die.lit += (1 - die.lit) * Math.min(1, dt * 20);
+    sample(f.track, t - p.leap, f.paint, f.pose);
+    die.p.copy(f.pose.p);
+    die.q.copy(f.pose.q);
+    const air = clamp((t - p.leap) / 0.25);
+    const crouch = t < p.leap ? Math.sin((t / p.leap) * Math.PI) * 0.16 : 0;
+    die.s.setScalar(f.ghost ? Math.min(1, t * 7) : this.d.dice.size + (1 - this.d.dice.size) * air);
+    die.s.y *= 1 - crouch;
+    const push = this.surge(s);
+    if (!this.o.spotlight) {
+      die.near = air * 2.2;
+      die.p.x += this.front.nx * push * s * 0.6;
+      die.p.z += this.front.nz * push * s * 0.6;
+      die.p.y += Math.max(0, push) * 0.3;
+      return;
+    }
+    const depth =
+        (die.p.x - this.front.x) * this.eye.x +
+        (die.p.y - this.front.y) * this.eye.y +
+        (die.p.z - this.front.z) * this.eye.z,
+      raised = clamp((t - p.settled + 0.4) / 0.2);
+    die.near = 2.2 * air + (NEAR - depth - 2.2) * raised;
+    const k = clamp((t - f.counted + 0.13) / 0.26);
+    if (k <= 0) return;
+    const e = back(k),
+      calm = this.d.ctx.stage.options.calm;
+    this.place(f.cell, 0.75 + Math.sin(t * 4.2 + f.cell.u * 2) * 0.03, this.to);
+    const c = clamp((t - p.charge) / (p.verdict - p.charge)),
+      jitter = calm || t > p.verdict ? 0 : c * 0.035;
+    this.to.x += this.front.nx * push * s + (Math.random() - 0.5) * jitter;
+    this.to.z += this.front.nz * push * s + (Math.random() - 0.5) * jitter;
+    const l = this.layout,
+      far = Math.hypot(l.to.u, l.to.v) || 1;
+    showing(f.value, this.eye, this.right, this.aim);
+    this.aim
+      .premultiply(this.tilt.setFromAxisAngle(this.up, (0.3 * s * l.to.u) / far))
+      .premultiply(this.tilt.setFromAxisAngle(this.right, -0.16 - (0.16 * s * l.to.v) / far));
+    die.p.lerp(this.to, e);
+    die.p.y += 0.45 * 4 * k * (1 - k);
+    die.q.slerp(this.aim, smooth(k));
+    die.s.setScalar(1 + 0.14 * k + die.flash * 0.16);
+    die.near =
+      NEAR +
+      0.3 -
+      (die.p.x - this.front.x) * this.eye.x -
+      (die.p.y - this.front.y) * this.eye.y -
+      (die.p.z - this.front.z) * this.eye.z;
+  }
+  /** How far a side leans in: back to gather strength, then forward into the blow; the winners go through. */
+  private surge(s: number): number {
+    const { plan: p, t } = this,
+      c = clamp((t - p.charge) / (p.verdict - p.charge));
+    if (t < p.charge) return 0;
+    if (c < 0.8) return -0.42 * smooth(c / 0.8);
+    if (t < p.verdict) return -0.42 + 0.95 * ((c - 0.8) / 0.2) ** 2;
+    const won = this.data.attackerWon === s > 0;
+    return won ? 0.53 + 0.9 * (1 - Math.exp(-(t - p.verdict) * 16)) : 0.4;
+  }
+
+  private unzoom(): void {
+    if (this.zoomed) {
+      this.zoomed = this.d.dice.hush = false;
+      this.d.director.release();
+    }
+  }
+  /** Leaves the board as the fight has decided it, whatever moment it is. */
+  finish(): void {
+    const { d, data } = this,
+      { attackerId: a, defenderId: b } = data,
+      stage = d.ctx.stage,
+      early = !this.done;
+    this.done = true;
+    if (this.slowed) {
+      this.slowed = false;
+      stage.timeScale = 1;
+    }
+    this.unzoom();
+    for (const f of this.fighters) d.dice.loose.delete(f.die);
+    for (const s of [this.orb, this.veil]) if (s) d.magic.end(s);
+    this.orb = this.veil = null;
+    if (early) {
+      d.dice.towers[a].set(this.player.attacker, 1);
+      if (data.attackerWon) d.dice.towers[b].set(this.player.attacker, Math.max(1, Math.min(8, this.army - 1)));
+      else d.dice.towers[b].set(this.player.defender, Math.min(8, data.defenderDice.length));
+    }
+    if (data.attackerWon) d.ctx.field.setOwner(b, this.player.attacker, d.ctx.layout.seats[b]);
+    this.fighters.length = this.events.length = 0;
+    d.dice.giveBack(a, b);
+  }
+}
+/** 0..1, how far the counting of a side has come. */
+const plan01 = (times: readonly number[], at: number): number => times.indexOf(at) / Math.max(1, times.length - 1);
