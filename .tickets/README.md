@@ -23,10 +23,11 @@ What needs to be done.
 
 ## Active Phase
 
-- **flutter-client** — Native cross-platform Flutter client with offline singleplayer and online multiplayer support. See [flutter-client/README.md](flutter-client/README.md).
+- None (all phases currently complete!)
 
 ## Completed Phases
 
+- **flutter-client** (Phases 00–07, 51/51 tickets): Native cross-platform Flutter client with offline singleplayer, Neo-Tabletop tactile UI, custom shaders/juice, and real-time Socket.IO multiplayer client.
 - **gameplay-fixes**: Fix alliance proposal availability in offline/online turns, UI button hitbox/badges, and Shield (+3 defense) power-up visual and networking parity.
 - **gamescene-unification**: Unified GameScene architecture, eliminated offline/online dual-branching, hooked up LocalGameController with LocalAITurnRunner, extracted dialogs and chat.
 - **v2.1-rework**: Local parity restoration, online alliances, account registration/login auth, stats/history sync, islands map shape, in-game chat, GameScene controller architecture refactor, and client test suite
