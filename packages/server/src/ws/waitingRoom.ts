@@ -117,8 +117,15 @@ export function setupWaitingRoomHandlers(
     }
   });
 
+function extractAck(arg1: unknown, arg2?: unknown): (res: unknown) => void {
+  if (typeof arg2 === 'function') return arg2 as (res: unknown) => void;
+  if (typeof arg1 === 'function') return arg1 as (res: unknown) => void;
+  return () => {};
+}
+
   // game:ready — Toggle ready state
-  socket.on('game:ready', (ack) => {
+  socket.on('game:ready', (arg1?: unknown, arg2?: unknown) => {
+    const ack = extractAck(arg1, arg2);
     const gameId = socket.data.gameId;
     console.log(`[WaitingRoom] ${socket.data.userName} toggled ready, gameId=${gameId}`);
     if (!gameId) {
@@ -247,7 +254,8 @@ export function setupWaitingRoomHandlers(
   });
 
   // game:leave — Player leaves the waiting room
-  socket.on('game:leave', async (ack) => {
+  socket.on('game:leave', async (arg1?: unknown, arg2?: unknown) => {
+    const ack = extractAck(arg1, arg2);
     const gameId = socket.data.gameId;
     if (!gameId) {
       return ack({

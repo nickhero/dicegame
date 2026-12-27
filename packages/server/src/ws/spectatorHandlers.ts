@@ -110,8 +110,15 @@ export function setupSpectatorHandlers(
     }
   });
 
+function extractAck(arg1: unknown, arg2?: unknown): (res: unknown) => void {
+  if (typeof arg2 === 'function') return arg2 as (res: unknown) => void;
+  if (typeof arg1 === 'function') return arg1 as (res: unknown) => void;
+  return () => {};
+}
+
   // game:leaveSpectate — Leave spectating
-  socket.on('game:leaveSpectate', async (ack) => {
+  socket.on('game:leaveSpectate', async (arg1?: unknown, arg2?: unknown) => {
+    const ack = extractAck(arg1, arg2);
     const gameId = socket.data.gameId;
     if (!gameId || !socket.data.isSpectator) {
       return ack({
