@@ -27,6 +27,7 @@ What needs to be done.
 
 ## Completed Phases
 
+- **web-client-atmosphere**: Phaser replaced by a three.js pixel-art world, a DOM interface and synthesised music and sound, on the unchanged backend and controllers. Rules in [packages/client/DESIGN.md](../packages/client/DESIGN.md)
 - **flutter-client** (Phases 00–07, 51/51 tickets): Native cross-platform Flutter client with offline singleplayer, Neo-Tabletop tactile UI, custom shaders/juice, and real-time Socket.IO multiplayer client.
 - **gameplay-fixes**: Fix alliance proposal availability in offline/online turns, UI button hitbox/badges, and Shield (+3 defense) power-up visual and networking parity.
 - **gamescene-unification**: Unified GameScene architecture, eliminated offline/online dual-branching, hooked up LocalGameController with LocalAITurnRunner, extracted dialogs and chat.

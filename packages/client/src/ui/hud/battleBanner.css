@@ -1,0 +1,246 @@
+/* both sides of a fight, their totals counting up */
+.hud-battle {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  width: calc(var(--px) * 340);
+  max-width: 100%;
+  animation: hud-drop 180ms steps(5);
+}
+.hud-battle[hidden] {
+  display: none;
+}
+.hud-fighter-side {
+  display: grid;
+  align-items: center;
+  column-gap: calc(var(--px) * 5);
+  min-width: 0;
+  padding: calc(var(--px) * 5) calc(var(--px) * 6);
+  background: var(--tone-deep);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 calc(var(--px) * 2) 0 var(--tone-light),
+    inset 0 calc(var(--px) * -4) 0 var(--tone-dark);
+  transition: filter 200ms steps(3);
+}
+.hud-fighter-side.attacker {
+  grid-template: 'crest name total' auto 'crest dice total' calc(var(--px) * 15) / auto minmax(0, 1fr) auto;
+}
+.hud-fighter-side.defender {
+  grid-template: 'total name crest' auto 'total dice crest' calc(var(--px) * 15) / auto minmax(0, 1fr) auto;
+  text-align: right;
+}
+.hud-fighter-side > .dw-crest {
+  grid-area: crest;
+}
+.hud-fighter {
+  grid-area: name;
+  font: 500 calc(var(--px) * 13.75) / 1.15 var(--font-label);
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-total {
+  grid-area: total;
+  min-width: calc(var(--px) * 32);
+  text-align: center;
+  font: 700 calc(var(--px) * 33) / 1 var(--font-label);
+  color: var(--text);
+  text-shadow: 0 calc(var(--px) * 2) 0 var(--ink);
+}
+.hud-total.bump {
+  animation: hud-bump 160ms steps(3);
+}
+.hud-dice {
+  grid-area: dice;
+  display: flex;
+  gap: calc(var(--px) * 1);
+  overflow: hidden;
+}
+.defender > .hud-dice {
+  justify-content: flex-end;
+}
+/* many dice lie over each other */
+.hud-dice > .dw-die {
+  flex: 0 1 calc(var(--px) * 14);
+  min-width: 0;
+  background-size: calc(var(--px) * 14) 100%;
+}
+.hud-dice > .dw-die:last-child {
+  flex-shrink: 0;
+}
+.hud-bonus {
+  position: absolute;
+  bottom: calc(var(--px) * -10);
+  z-index: 1;
+}
+.attacker > .hud-bonus {
+  left: calc(var(--px) * 8);
+}
+.defender > .hud-bonus {
+  right: calc(var(--px) * 8);
+}
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  height: calc(var(--px) * 17);
+  padding: 0 calc(var(--px) * 6) calc(var(--px) * 1);
+  line-height: 1;
+  background: var(--ink);
+  animation: hud-stamp 200ms steps(4);
+}
+.hud-chip.shield {
+  color: #9adcf0;
+  box-shadow: inset 0 0 0 var(--px) #4a83d2;
+}
+.hud-chip.charge {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 var(--px) #f3782f;
+}
+.hud-versus {
+  display: grid;
+  place-items: center;
+  width: calc(var(--px) * 32);
+  margin: calc(var(--px) * 3) calc(var(--px) * -1);
+  color: var(--text);
+  background: var(--night);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 0 0 calc(var(--px) * 2) var(--line);
+}
+.hud-battle.won > .defender,
+.hud-battle.lost > .attacker {
+  filter: grayscale(0.8) brightness(0.5);
+}
+.hud-stamp {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--px) * -20);
+  translate: -50% 0;
+  z-index: 2;
+  visibility: hidden;
+  padding: calc(var(--px) * 2) calc(var(--px) * 14) calc(var(--px) * 5);
+  font: 700 calc(var(--px) * 22) / 1 var(--font-label);
+  white-space: nowrap;
+  background: var(--ink);
+}
+.hud-stamp.down {
+  visibility: visible;
+  animation: hud-stamp 200ms steps(5);
+}
+.hud-stamp.good {
+  color: var(--gold);
+  box-shadow: inset 0 0 0 var(--px) var(--gold);
+}
+.hud-stamp.bad {
+  color: #f9b08a;
+  box-shadow: inset 0 0 0 var(--px) #b5313f;
+}
+
+.hud-battle.tight .hud-fighter-side > .dw-crest {
+  --crest-scale: 1 !important;
+}
+.hud-battle.tight .hud-fighter {
+  font: 400 calc(var(--px) * 13.5) / 1.15 var(--font-text);
+}
+.hud-battle.tight .hud-total {
+  min-width: calc(var(--px) * 26);
+  font: 400 calc(var(--px) * 27) / 1 var(--font-text);
+}
+/* the head of the tray in which the dice roll: they are there to be seen, so only the totals are told */
+.hud-battle.tray {
+  position: absolute;
+  transform: translate(-50%, calc(-100% + var(--px) * 4));
+  width: calc(var(--px) * 252);
+}
+:is(.tray, .small) .hud-fighter-side > .dw-crest {
+  --crest-scale: 1 !important;
+}
+:is(.tray, .small) .hud-dice {
+  display: none;
+}
+.tray .hud-fighter-side {
+  padding: calc(var(--px) * 3) calc(var(--px) * 5) calc(var(--px) * 5);
+}
+.tray .attacker {
+  grid-template: 'crest name total' auto / auto minmax(0, 1fr) auto;
+}
+.tray .defender {
+  grid-template: 'total name crest' auto / auto minmax(0, 1fr) auto;
+}
+.tray .hud-total {
+  min-width: calc(var(--px) * 26);
+  font-size: calc(var(--px) * 22);
+}
+.tray .hud-versus {
+  width: calc(var(--px) * 20);
+  margin-block: 0;
+}
+.tray .hud-versus > .dw-icon {
+  --icon-scale: 1 !important;
+}
+.tray .hud-stamp {
+  bottom: auto;
+  top: calc(100% + var(--px) * 16);
+}
+.tray .hud-bonus {
+  bottom: calc(var(--px) * -17);
+}
+
+/* in the rail: two lines */
+.hud-battle.small {
+  position: absolute;
+  inset: auto 0 0;
+  width: auto;
+  grid-template-columns: minmax(0, 1fr);
+  animation: none;
+}
+.small .hud-versus,
+.small .hud-stamp {
+  display: none;
+}
+.small .hud-fighter-side {
+  height: calc(var(--px) * 21);
+  padding: 0 calc(var(--px) * 8);
+  text-align: left;
+  background: linear-gradient(var(--tone-light), var(--tone-light)) 0 0 / calc(var(--px) * 3) 100% no-repeat
+    var(--tone-dark);
+  box-shadow: 0 calc(var(--px) * -1) 0 var(--ink);
+}
+.small :is(.attacker, .defender) {
+  grid-template: 'crest name bonus total' auto / auto minmax(0, 1fr) auto auto;
+}
+.small .hud-total {
+  min-width: calc(var(--px) * 18);
+  text-align: right;
+  font: 400 calc(var(--px) * 13.5) / 1 var(--font-text);
+  text-shadow: none;
+}
+.small .hud-bonus {
+  position: static;
+  grid-area: bonus;
+}
+.small .hud-chip {
+  height: auto;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+@keyframes hud-bump {
+  from {
+    scale: 1.35;
+  }
+}
+@keyframes hud-stamp {
+  from {
+    scale: 2.6;
+    opacity: 0;
+  }
+}
+@keyframes hud-drop {
+  from {
+    translate: 0 calc(var(--px) * -48);
+  }
+}

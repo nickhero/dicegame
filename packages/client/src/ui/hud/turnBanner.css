@@ -1,0 +1,80 @@
+/* the head of the rail */
+.hud-turn {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 7);
+  height: calc(var(--px) * 48);
+  padding: calc(var(--px) * 6) calc(var(--px) * 8) calc(var(--px) * 7);
+  background: var(--tone-dark);
+  box-shadow:
+    inset 0 var(--px) 0 var(--tone-deep),
+    0 var(--px) 0 var(--ink);
+  transition: background-color 240ms steps(6);
+}
+.hud-turn-words {
+  flex: 1;
+  min-width: 0;
+}
+.hud-turn-name {
+  font: 600 calc(var(--px) * 22) / 1 var(--font-label);
+  color: var(--text);
+  text-shadow: 0 var(--px) 0 var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hud-turn:not(.mine) .hud-turn-name {
+  font-size: calc(var(--px) * 16.5);
+}
+.hud-turn-sub {
+  margin-top: calc(var(--px) * 1);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--tone-light);
+}
+.hud-turn-crest {
+  flex: none;
+  height: calc(var(--px) * 30);
+}
+.hud-turn.new .hud-turn-crest {
+  animation: hud-flip 220ms steps(6);
+}
+.hud-turn.new .hud-turn-words {
+  animation: hud-turn-in 200ms steps(6);
+}
+@keyframes hud-flip {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes hud-turn-in {
+  from {
+    translate: calc(var(--px) * -8) 0;
+    opacity: 0;
+  }
+}
+.hud-turn-clock {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+  color: var(--gold);
+}
+.hud-turn-clock[hidden] {
+  display: none;
+}
+.hud-turn-clock b {
+  min-width: calc(var(--px) * 24);
+  text-align: right;
+  font: 400 calc(var(--px) * 27) / 1 var(--font-text);
+}
+.hud-turn-clock.late {
+  color: var(--bad);
+  animation: hud-blink 1s steps(1) infinite;
+}
+@keyframes hud-blink {
+  50% {
+    opacity: 0.45;
+  }
+}

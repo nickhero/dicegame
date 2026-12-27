@@ -1,0 +1,213 @@
+/* Room enough: the verdict stands in the calm sky, then the story settles on the left and the scene keeps the right. */
+#ui .result.wide {
+  --column: 53vw;
+  grid-template-columns: min(calc(var(--column) - var(--px) * 14), calc(var(--px) * 520));
+  justify-content: start;
+  gap: calc(var(--px) * 6);
+  padding: calc(var(--px) * 10) calc(var(--px) * 14);
+}
+.result.wide .result-head {
+  grid-row: 1;
+  align-self: start;
+  justify-self: start;
+  flex-direction: row;
+  gap: calc(var(--px) * 12);
+  margin: calc(var(--px) * 11) 0 0 calc(var(--px) * 14);
+}
+.result.wide .result-words {
+  justify-items: start;
+  gap: calc(var(--px) * 8);
+}
+.result.wide.settled .result-words {
+  gap: calc(var(--px) * 4);
+}
+.result.wide.settled .result-head {
+  margin: 0;
+  transform-origin: 0 0;
+  animation: result-settle 280ms steps(8);
+}
+@keyframes result-settle {
+  from {
+    translate: calc(var(--px) * 14) calc(var(--px) * 11);
+    scale: 1.65;
+  }
+}
+.result.wide.settled .result-crest .dw-crest {
+  --crest-scale: 4 !important;
+}
+.result.wide.settled .result-crest {
+  margin-top: calc(var(--px) * 8);
+}
+.result.wide.settled .result-words h1 {
+  font-size: calc(var(--px) * 64.5);
+}
+
+.result.wide .result-body {
+  grid-template: minmax(0, calc(var(--px) * 290)) / minmax(0, 1fr);
+  align-content: start;
+  animation: result-left 320ms steps(9);
+}
+#ui .result-book {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: calc(var(--px) * 5);
+  min-height: 0;
+}
+.result-tabs .dw-choice {
+  display: flex;
+}
+.result-tabs .dw-btn {
+  flex: 1;
+}
+.result-view {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+}
+.wide .result-facts .dw-stat {
+  padding-block: calc(var(--px) * 3) calc(var(--px) * 4);
+}
+.wide .result-facts .more {
+  display: inline;
+}
+.wide .land-chart {
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto;
+  gap: calc(var(--px) * 5) calc(var(--px) * 8);
+}
+.wide .land-chart figcaption {
+  display: contents;
+}
+.wide .land-chart figcaption > span {
+  display: none;
+}
+.wide .land-field {
+  grid-area: 1 / 1 / 2 / 3;
+}
+.wide .land-key {
+  grid-area: 2 / 1;
+  justify-content: start;
+  gap: calc(var(--px) * 1) calc(var(--px) * 8);
+  padding-left: calc(var(--px) * 2);
+}
+.wide .land-when {
+  grid-area: 2 / 2;
+  padding-right: calc(var(--px) * 2);
+  color: var(--text);
+}
+/* a number and its bar share a line */
+.wide .result-table thead th {
+  height: calc(var(--px) * 15);
+}
+.wide .result-table .who {
+  font: 500 calc(var(--px) * 13.75)/1.1 var(--font-label);
+}
+.wide .result-table td :is(b, i) {
+  display: inline-block;
+  vertical-align: middle;
+}
+.wide .result-table td b {
+  width: calc(var(--px) * 25);
+}
+.wide .result-table td i {
+  width: calc(100% - var(--px) * 25);
+  height: calc(var(--px) * 7);
+  margin: 0;
+}
+
+.wide .award-shelf {
+  flex-direction: column;
+  align-items: start;
+  gap: calc(var(--px) * 4);
+}
+.wide .award-shelf h2 {
+  display: flex;
+}
+.wide .award-shelf .more {
+  display: inline;
+  white-space: pre;
+}
+.wide .many .award b {
+  font: 500 calc(var(--px) * 13.75)/1.1 var(--font-label);
+}
+.wide .award-shelf ul {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+.wide .result-foot .grow {
+  display: none;
+}
+
+@media (min-width: 1500px) {
+  .wide .result-table .more {
+    display: inline;
+  }
+  .wide .result-table .who > .dw-icon {
+    display: inline-block;
+  }
+  .wide .few .award small {
+    display: block;
+  }
+  .wide .few .award .dw-icon {
+    --icon-scale: 2 !important;
+  }
+}
+@media (max-width: 1499px) {
+  .result.wide .result-words h1 {
+    font-size: calc(var(--px) * 86);
+  }
+  .result.wide .result-crest .dw-crest {
+    --crest-scale: 4 !important;
+  }
+  .wide .result-export > span:not(.dw-icon) {
+    display: none;
+  }
+}
+@media (max-height: 1000px) and (min-height: 861px) {
+  .wide .award-shelf.many h2 {
+    display: none;
+  }
+}
+@media (max-height: 860px) {
+  .result.wide.settled .result-words h1 {
+    font-size: calc(var(--px) * 43);
+  }
+  .result.wide.settled .result-crest .dw-crest {
+    --crest-scale: 3 !important;
+  }
+  #ui .result.wide {
+    gap: calc(var(--px) * 5);
+    padding-block: calc(var(--px) * 8);
+  }
+  .wide .few h2 {
+    display: none;
+  }
+  /* many achievements: only their signs, the names were on the cards */
+  .wide .award-shelf.many {
+    flex-direction: row;
+    align-items: center;
+    justify-content: start;
+  }
+  .wide .award-shelf.many h2 {
+    display: flex;
+  }
+  .wide .many .award > span:last-child,
+  .wide .award-shelf .more {
+    display: none;
+  }
+  .wide .many .award {
+    padding: calc(var(--px) * 4) calc(var(--px) * 5);
+  }
+  .wide .result-facts .dw-stat {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: calc(var(--px) * 4);
+    padding: 0 calc(var(--px) * 2);
+  }
+  .wide .result-facts {
+    grid-auto-columns: auto;
+  }
+  .wide .result-facts .more {
+    display: none;
+  }
+}

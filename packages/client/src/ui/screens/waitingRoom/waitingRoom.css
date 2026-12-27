@@ -1,0 +1,294 @@
+/* Seats on both long sides of a slab, the land they are about to share between them, talk on the right. */
+.waiting .ol-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(calc(var(--px) * 150), 28%, calc(var(--px) * 230));
+  gap: calc(var(--px) * 8);
+}
+.waiting .ol-title {
+  flex: none;
+}
+#ui .council {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  pointer-events: none;
+}
+.council-table {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--px) * 34);
+  bottom: calc(var(--px) * 14);
+}
+.council-row {
+  position: relative;
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, calc(var(--px) * 128));
+  justify-content: space-evenly;
+  gap: calc(var(--px) * 4);
+  padding: 0 calc(var(--px) * 12);
+}
+
+.seat {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+.seat-cloth {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(var(--px) * 44);
+  height: calc(var(--px) * 44);
+  background: var(--tone);
+  box-shadow:
+    inset 0 0 0 var(--px) var(--ink),
+    inset 0 calc(var(--px) * 2) 0 var(--tone-light),
+    inset 0 calc(var(--px) * -5) 0 var(--tone-deep);
+}
+.seat .dw-crest {
+  translate: 0 calc(var(--px) * -2);
+}
+.seat-crown {
+  position: absolute;
+  top: calc(var(--px) * 2);
+  right: calc(var(--px) * 2);
+  color: var(--gold);
+}
+.seat-plate {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-width: 0;
+  margin-top: calc(var(--px) * -5);
+  padding: calc(var(--px) * 2) calc(var(--px) * 4) calc(var(--px) * 3);
+  display: grid;
+  justify-items: center;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 var(--px) var(--line);
+}
+.seat-plate b {
+  max-width: 100%;
+  font: 600 calc(var(--px) * 13.75)/1.1 var(--font-label);
+  color: var(--tone-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.seat-state {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  line-height: 1.05;
+  white-space: nowrap;
+  color: #cbd6ee;
+  max-width: 100%;
+  overflow: hidden;
+}
+.seat.yes .seat-state {
+  color: var(--good);
+}
+.seat.no .seat-state {
+  color: #f1b55c;
+}
+.seat.yes .seat-plate {
+  box-shadow: inset 0 0 0 var(--px) #2b8a45;
+}
+.seat.mine .seat-plate {
+  box-shadow: inset 0 0 0 var(--px) var(--gold);
+}
+.seat.empty .seat-cloth {
+  background: #0a1022;
+  box-shadow: inset 0 0 0 var(--px) var(--line);
+}
+.seat.empty .dw-crest {
+  filter: grayscale(1) brightness(0.35);
+}
+.seat.empty .seat-plate b {
+  color: #7484a8;
+}
+.seat.empty .seat-state {
+  color: #7484a8;
+}
+.seat.came .seat-cloth {
+  animation: seat-came 0.4s steps(8);
+}
+.seat.stood .seat-cloth {
+  animation: seat-stood 0.35s steps(7);
+}
+@keyframes seat-came {
+  from {
+    translate: 0 calc(var(--px) * -40);
+    opacity: 0;
+  }
+  70% {
+    translate: 0 calc(var(--px) * 4);
+    opacity: 1;
+  }
+}
+@keyframes seat-stood {
+  40% {
+    translate: 0 calc(var(--px) * -8);
+    filter: brightness(1.7);
+  }
+}
+
+.council-chart {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 8);
+  max-width: 78%;
+}
+.council-land {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 9);
+  padding: calc(var(--px) * 3) calc(var(--px) * 5);
+  color: var(--text);
+  min-width: 0;
+}
+.council-chart .dw-sketch {
+  flex: none;
+}
+.council-facts {
+  display: grid;
+  gap: calc(var(--px) * 2);
+  min-width: 0;
+  line-height: 1.05;
+}
+#ui .council-facts h2 {
+  font: 600 calc(var(--px) * 16.5)/1.05 var(--font-label);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.council-facts .lobby-rules {
+  flex-direction: column;
+}
+.roomy .council-land {
+  gap: calc(var(--px) * 14);
+  padding: calc(var(--px) * 9) calc(var(--px) * 13);
+}
+#ui .roomy .council-facts {
+  gap: calc(var(--px) * 7);
+}
+#ui .roomy .council-facts h2 {
+  font-size: calc(var(--px) * 24.75);
+  margin-bottom: calc(var(--px) * 4);
+}
+
+.room-code {
+  display: flex;
+  align-items: stretch;
+  gap: calc(var(--px) * 4);
+}
+.room-code > div {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: calc(var(--px) * 3) calc(var(--px) * 12);
+  background: var(--ink);
+  box-shadow: inset 0 0 0 var(--px) var(--line);
+}
+.room-code small {
+  line-height: 1;
+  color: var(--muted);
+}
+.room-code output {
+  font: 400 calc(var(--px) * 27)/0.9 var(--font-text);
+  color: var(--text);
+  letter-spacing: var(--px);
+  user-select: all;
+  white-space: nowrap;
+}
+
+#ui .room-chat {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.chat-list {
+  list-style: none;
+  overflow-y: auto;
+  min-height: 0;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  line-height: 1.1;
+}
+.chat-list:empty::before {
+  content: 'Nobody has said anything yet.';
+  display: block;
+  padding-top: calc(var(--px) * 6);
+  text-align: center;
+  color: var(--muted);
+}
+.chat-list li {
+  padding: calc(var(--px) * 2) 0;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.chat-list time {
+  color: #7484a8;
+  margin-right: calc(var(--px) * 4);
+}
+.chat-list b {
+  font: 600 calc(var(--px) * 13.75)/1 var(--font-label);
+  margin-right: calc(var(--px) * 4);
+}
+.chat-list .note {
+  color: #7484a8;
+  display: flex;
+  gap: calc(var(--px) * 4);
+}
+.chat-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: calc(var(--px) * 3);
+  align-items: center;
+  padding-top: calc(var(--px) * 4);
+}
+.chat-entry .dw-error:empty {
+  display: none;
+}
+
+/* a low window: smaller colours, the chart in one line */
+.compact .seat .dw-crest {
+  --crest-scale: 2 !important;
+}
+.compact .seat-cloth {
+  width: calc(var(--px) * 32);
+  height: calc(var(--px) * 34);
+}
+.compact .council-table {
+  top: calc(var(--px) * 24);
+}
+#ui .compact .council-facts h2 {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1150px) {
+  .waiting .ol-foot .dw-btn.large {
+    min-height: calc(var(--px) * 26);
+    padding-inline: calc(var(--px) * 9);
+    font-size: calc(var(--px) * 13.75);
+  }
+  .waiting .ol-foot .dw-btn .dw-icon {
+    --icon-scale: 1 !important;
+  }
+  .waiting .ol-foot {
+    gap: calc(var(--px) * 5);
+  }
+}

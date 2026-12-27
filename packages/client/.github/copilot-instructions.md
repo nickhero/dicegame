@@ -1,13 +1,15 @@
 # Copilot Instructions — @dicewars/client
 
 ## Package Purpose
-Phaser 3 frontend — a **thin rendering layer** that sends player intents to the server via WebSocket and renders the game state received from the server. Also supports fully local games (no server needed).
+The face of DiceWars: a three.js world with a DOM interface on top. It sends player intents to the server via WebSocket and renders the game state received from the server. Also supports fully local games (no server needed).
 
 ## Tech Stack
 
 | Technology | Purpose |
 |-----------|---------|
-| **Phaser 3** | 2D game rendering (Canvas/WebGL) |
+| **three.js** | The world on the canvas (WebGL 2) |
+| **DOM + CSS** | The interface, own kit |
+| **Web Audio** | Music, ambience, effects, all synthesised |
 | **Vite** | Build tool + dev server |
 | **Socket.IO Client** | WebSocket communication |
 | **@dicewars/shared** | Game types + read-only validation |
@@ -17,40 +19,23 @@ Phaser 3 frontend — a **thin rendering layer** that sends player intents to th
 1. **NEVER call game-mutating functions directly in online mode** — No `executeAttack()`, `endTurn()`, `formAlliance()`, etc. Send intents via `SocketClient` instead.
 2. **Read-only validation is OK** — `canAttackFrom()`, `isValidAttack()`, `getValidTargets()`, `estimateWinProbability()` can be called locally for UI feedback.
 3. **Online game state comes from the server** — Listen for `game:stateUpdate` events. The local `GameState` is a mirror of server state.
-4. **Local games execute logic directly** — `GameScene` supports both paths via `this.isOnlineGame`.
-5. **Rendering is stateless** — Renderers read `GameState` and draw. No game decisions in rendering code.
-6. **Socket listeners must be cleaned up** — Remove listeners before scene transitions to prevent handlers surviving across scenes.
+4. **Local games execute logic directly** — `LocalGameController` and `OnlineGameController` implement the same interface; the match screen does not care which one it has.
+5. **World and interface only show** — they read `GameState`. No game decisions there.
+6. **Socket listeners must be cleaned up** — Remove listeners in `leave()` of a screen, so no handler survives it.
 
 ## Structure
 
 ```
 src/
-├── main.ts                 ← Entry point (Phaser boot + StorageAdapter setup)
-├── config.ts               ← Phaser game config
-├── version.ts              ← Version display (auto-updated by release script)
-├── scenes/
-│   ├── BootScene.ts        ← Loading screen
-│   ├── MenuScene.ts        ← Title screen, achievements gallery
-│   ├── LoginScene.ts       ← Guest login for online play
-│   ├── LobbyScene.ts       ← Online game browser + create/join
-│   ├── SetupScene.ts       ← Game configuration (local & online)
-│   ├── WaitingRoomScene.ts ← Pre-game lobby for online matches
-│   ├── GameScene.ts        ← Main gameplay (~2000 lines, local + online)
-│   ├── GameOverScene.ts    ← Results + stats + achievements
-│   ├── ReplayScene.ts      ← Replay playback
-│   └── HistoryScene.ts     ← Match history browser
-├── rendering/
-│   ├── MapRenderer.ts      ← Territory drawing + alliance indicators
-│   ├── DiceRenderer.ts     ← Pixel art dice generation + stacks
-│   ├── UIRenderer.ts       ← HUD, player panel, buttons
-│   ├── BattleAnimator.ts   ← Battle popup animations
-│   ├── TerritoryEffects.ts ← Visual effects (arrows, glow, pulse)
-│   ├── EventLog.ts         ← Scrollable event log panel
-│   ├── ToastManager.ts     ← Toast notification popups
-│   └── SoundManager.ts     ← Procedural Web Audio effects
-└── network/
-    ├── SocketClient.ts     ← Socket.IO connection management
-    └── LobbyClient.ts      ← REST API client for lobby/auth
+├── main.ts        ← Entry point (storage, WebGL check, App)
+├── version.ts     ← Version display (auto-updated by release script)
+├── app/           ← App, routes, settings, session, createLocalMatch
+├── controllers/   ← Local and online game, one interface
+├── network/       ← Socket.IO and REST clients
+├── ui/            ← kit (parts), screens (pages), hud (match)
+├── world/         ← Everything on the canvas; contract.ts is its border
+├── audio/         ← Everything that sounds
+└── dev/           ← Test benches, development only
 ```
 
 ## Online vs Local
@@ -65,7 +50,7 @@ src/
 
 ## Graphics
 
-All visuals are programmatic — no image assets. Pixel art style via `pixelArt: true` in Phaser config.
+All visuals and sounds are programmatic — no asset files. Read [`DESIGN.md`](../DESIGN.md) first: layers, picture pipeline, look, budget, test bench.
 
 ## Commands
 
@@ -79,8 +64,7 @@ npm run preview     # Preview production build
 ## When Making Changes
 
 - Import game types from `@dicewars/shared` (consolidated import)
-- Rendering changes = code changes (no asset files)
 - Run `npm run typecheck` after changes
 - Test visually in browser (`npm run dev`)
 - Keep imports from `@dicewars/shared` on a single consolidated line per file
-- When adding socket listeners, ensure cleanup in `shutdown()` or before `scene.start()`
+- When adding socket listeners, ensure cleanup in `leave()`

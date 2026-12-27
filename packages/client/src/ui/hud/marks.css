@@ -1,0 +1,65 @@
+.hud-marks,
+.hud-marks > div {
+  position: absolute;
+  inset: 0;
+}
+.hud-mark,
+.hud-card,
+.hud-menu {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.hud-mark > * {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--px) * var(--over, 2));
+  translate: -50% 0;
+  white-space: nowrap;
+  animation: hud-mark 160ms steps(4);
+}
+@keyframes hud-mark {
+  from {
+    scale: 0;
+  }
+}
+.hud-weak {
+  color: #ff9270;
+}
+.hud-weak .dw-icon {
+  display: block;
+  animation: hud-weak 1.6s steps(4) infinite;
+}
+@keyframes hud-weak {
+  50% {
+    translate: 0 calc(var(--px) * -3);
+  }
+}
+.hud-options {
+  display: grid;
+  gap: calc(var(--px) * 5);
+  width: calc(var(--px) * 164);
+  padding: calc(var(--px) * 6);
+  animation: hud-card 120ms steps(4);
+}
+.hud-options > header {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 6);
+  line-height: 1;
+}
+.hud-options > header > .dw-icon {
+  color: var(--gold);
+}
+.hud-options h3 {
+  font: 500 calc(var(--px) * 16.5) / 1.1 var(--font-label);
+  color: var(--gold);
+}
+.hud-options > p {
+  line-height: 1.05;
+}
+/* nothing of it stands between the pointer and the land */
+#ui :is(.hud-mark, .hud-card) * {
+  pointer-events: none;
+}

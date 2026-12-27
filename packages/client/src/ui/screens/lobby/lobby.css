@@ -1,0 +1,195 @@
+/* A board full of notices, and beside it the ways to a match of one's own. */
+.lobby .ol-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--px) * 164);
+  gap: calc(var(--px) * 8);
+}
+#ui .lobby .dw-panel {
+  min-height: 0;
+}
+.lobby-board.dw-panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  padding: calc(var(--px) * 1);
+}
+.lobby-notices {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--px) * 172), 1fr));
+  gap: calc(var(--px) * 9) calc(var(--px) * 7);
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  padding: calc(var(--px) * 7) calc(var(--px) * 5);
+}
+.lobby-board > .dw-empty,
+.lobby-board > .dw-spinner {
+  place-self: center;
+}
+
+/* a notice is one large button */
+.lobby-notices > li {
+  display: grid;
+}
+.lobby-notice {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: translate 0.12s steps(2);
+}
+#ui .lobby-notice .dw-panel {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: calc(var(--px) * 3) calc(var(--px) * 5);
+  padding: calc(var(--px) * 6) calc(var(--px) * 5) calc(var(--px) * 3);
+  height: 100%;
+  align-content: start;
+  grid-template-rows: auto auto auto 1fr;
+  color: var(--text);
+}
+.lobby-notice:not([disabled]):is(:hover, :focus-visible) {
+  translate: 0 calc(var(--px) * -3);
+  outline: none;
+  filter: brightness(1.08);
+}
+.lobby-notice[disabled] {
+  cursor: not-allowed;
+  filter: saturate(0.5) brightness(0.78);
+}
+#ui .lobby-notice h2 {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--px) * 4);
+  font: 600 calc(var(--px) * 16.5)/1 var(--font-label);
+  color: var(--text);
+}
+.lobby-notice h2 > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+.lobby-notice h2 .dw-icon {
+  color: var(--bad);
+  flex: none;
+}
+.lobby-facts {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--px) * 1);
+  line-height: 1.05;
+  min-width: 0;
+}
+.lobby-facts > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lobby-facts .host {
+  color: var(--muted);
+}
+.lobby-notice .lobby-rules {
+  grid-column: 1 / -1;
+}
+.lobby-rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: calc(var(--px) * 2) calc(var(--px) * 6);
+  color: var(--muted);
+}
+.lobby-rules > span {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+}
+.lobby-seats {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+  min-height: calc(var(--px) * 15);
+}
+.lobby-seat {
+  width: calc(var(--px) * 11);
+  height: calc(var(--px) * 11);
+  box-shadow: inset 0 0 0 var(--px) var(--line);
+  opacity: 0.7;
+}
+.lobby-stamp {
+  margin-left: auto;
+  padding: 0 calc(var(--px) * 5);
+  font: 600 calc(var(--px) * 12)/calc(var(--px) * 14) var(--font-label);
+  color: var(--good);
+  box-shadow: inset 0 0 0 var(--px) currentColor;
+}
+.lobby-stamp.shut {
+  color: var(--bad);
+}
+
+/* the free place on the board */
+.lobby-free {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: calc(var(--px) * 5);
+  min-height: calc(var(--px) * 90);
+  width: 100%;
+  font: 500 calc(var(--px) * 13.75)/1.1 var(--font-label);
+  color: var(--text);
+  background: #070b1a55;
+  border: 0;
+  outline: calc(var(--px) * 1) dashed var(--gold);
+  outline-offset: calc(var(--px) * -4);
+  cursor: var(--cursor-hand, pointer);
+}
+.lobby-free:is(:hover, :focus-visible) {
+  color: var(--gold);
+  background: #070b1a99;
+}
+
+.lobby-side {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: calc(var(--px) * 7);
+  align-content: start;
+  min-height: 0;
+}
+#ui .lobby-side {
+  pointer-events: none;
+}
+.lobby-side .dw-btn {
+  width: 100%;
+  justify-content: center;
+}
+.lobby-code {
+  display: grid;
+  gap: calc(var(--px) * 5);
+}
+.lobby-code input {
+  font-size: calc(var(--px) * 15);
+  text-align: center;
+}
+.lobby-side nav {
+  display: grid;
+  gap: calc(var(--px) * 4);
+  align-content: start;
+}
+.dw-window .lobby-pass {
+  display: grid;
+  gap: calc(var(--px) * 6);
+  min-width: calc(var(--px) * 200);
+}

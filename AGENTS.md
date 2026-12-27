@@ -32,9 +32,9 @@ python3 -c "from graphify.watch import _rebuild_code; from pathlib import Path; 
 ## ⚡ Quick Rules & Verification Checklist
 
 - **Strict Boundaries**:
-  - `packages/shared`: Zero browser/Node APIs, zero Phaser. Authoritative rules and data structures.
+  - `packages/shared`: Zero browser/Node APIs, zero three.js. Authoritative rules and data structures.
   - `packages/server`: Imports `@dicewars/shared`. Never imports `client`. Validates all moves.
-  - `packages/client`: Imports `@dicewars/shared`. Never imports `server`. Renders state and delegates to controllers (`LocalGameController`, `OnlineGameController`).
+  - `packages/client`: Imports `@dicewars/shared`. Never imports `server`. Shows state (three.js world + DOM interface, see `packages/client/DESIGN.md`) and delegates to controllers (`LocalGameController`, `OnlineGameController`).
 - **Tests**:
   - `npm run test` (shared game logic)
   - `npm run test:server` (server unit & integration)
